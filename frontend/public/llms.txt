@@ -12,7 +12,7 @@
 > installable as a native-feeling app (PWA) on Windows, macOS, Android and iOS.
 
 Live demo: https://k-os.onrender.com (demo logins on the login screen; runs in demo mode with
-no backend as well). Source: https://github.com/darshan-dalvi-AI/EAIOS
+no backend as well). Source: https://github.com/darshan-dalvi-AI/K-OS
 
 ## What it does
 
@@ -38,8 +38,8 @@ no backend as well). Source: https://github.com/darshan-dalvi-AI/EAIOS
 
 ## Docs
 
-- Architecture: https://github.com/darshan-dalvi-AI/EAIOS/blob/main/docs/ARCHITECTURE.md
-- API reference: https://github.com/darshan-dalvi-AI/EAIOS/blob/main/docs/API_REFERENCE.md
-- Deployment: https://github.com/darshan-dalvi-AI/EAIOS/blob/main/docs/DEPLOY.md
+- Architecture: https://github.com/darshan-dalvi-AI/K-OS/blob/main/docs/ARCHITECTURE.md
+- API reference: https://github.com/darshan-dalvi-AI/K-OS/blob/main/docs/API_REFERENCE.md
+- Deployment: https://github.com/darshan-dalvi-AI/K-OS/blob/main/docs/DEPLOY.md
 
 Author: Darshan Dalvi (B.E. Computer Engineering capstone, 2026).

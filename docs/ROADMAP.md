@@ -47,7 +47,7 @@ JWT auth + RBAC + audit · SQLAlchemy schema · hybrid RAG (parse→chunk→embe
 ## Phase 6 · Production hardening (weeks 15–16)
 
 ✅ **Shipped 2026-07-05** (deploy-to-cloud is the only step left — needs a cluster)
-- Kubernetes: **Helm chart** `deploy/helm/eaios` — backend Deployment + HPA (CPU 65%, 2→10), Qdrant StatefulSet + PVC, frontend, TLS ingress (cert-manager annotations, WS-friendly timeouts), nightly `pg_dump` **backup CronJob** with retention; raw manifests kept in `deploy/k8s.yaml`.
+- Kubernetes: **Helm chart** `deploy/helm/k-os` — backend Deployment + HPA (CPU 65%, 2→10), Qdrant StatefulSet + PVC, frontend, TLS ingress (cert-manager annotations, WS-friendly timeouts), nightly `pg_dump` **backup CronJob** with retention; raw manifests kept in `deploy/k8s.yaml`.
 - CI/CD: GitHub Actions — pytest + frontend build + Docker buildx; **pushes images to GHCR on main** (built-in token); manual-trigger **staged Helm deploy** gated by a `production` environment + `KUBE_CONFIG` secret.
 - **Rate limiting**: token buckets per user/IP (login 20/min, chat 60/min, upload 60/hr…), 429 + Retry-After, in-memory default, **Redis-backed across replicas** when `REDIS_URL` set.
 - **Load tested** (`backend/tests/load/`: locustfile + zero-dep httpx harness): 100 concurrent users → **98 req/s, 0 errors, p50 754 ms, p95 2.1 s** on a single worker + SQLite. Found & fixed a real defect: default connection pool exhausted at ~60 users → widened pool + SQLite WAL/busy-timeout.

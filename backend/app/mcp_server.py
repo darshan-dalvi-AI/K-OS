@@ -63,7 +63,7 @@ def search_knowledge(query: str, k: int = 6) -> str:
 
 
 @mcp.tool()
-def ask_eaios(question: str, agent: str = "") -> str:
+def ask_kos(question: str, agent: str = "") -> str:
     """Ask the full multi-agent platform. The planner routes to the right
     specialist (document/sql/research/email/report/analytics/memory/coding);
     pass `agent` to force one. Returns the answer with citations."""

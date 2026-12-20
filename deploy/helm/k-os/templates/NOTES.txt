@@ -12,4 +12,4 @@ Next steps:
        kubectl get hpa -w
        python backend/tests/load/loadtest.py --base https://{{ .Values.ingress.host }} --users 100 --seconds 60
   4. Backups run nightly ({{ .Values.backup.schedule }}) into the {{ .Release.Name }}-backups PVC.
-     Restore: gunzip -c /backups/eaios-<ts>.sql.gz | psql "$DATABASE_URL"
+     Restore: gunzip -c /backups/k-os-<ts>.sql.gz | psql "$DATABASE_URL"

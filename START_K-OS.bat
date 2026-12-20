@@ -10,6 +10,6 @@ start "K-OS Frontend" /d "%~dp0frontend" cmd /k "npm install && npm run dev"
 echo.
 echo Two windows are booting. When the frontend window shows
 echo "Local: http://localhost:5173" open that address in Chrome.
-echo Login: admin@eaios.dev / admin12345
+echo Login: admin@k-os.dev / admin12345
 timeout /t 8 >nul
 exit

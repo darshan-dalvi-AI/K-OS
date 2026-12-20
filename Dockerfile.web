@@ -1,9 +1,9 @@
-# EAIOS — single-container web build: React frontend + FastAPI backend + WS,
+# K-OS — single-container web build: React frontend + FastAPI backend + WS,
 # one process, one port. Used by render.yaml (Render.com), also works on
 # Hugging Face Spaces, Railway, Fly.io, or any Docker host:
 #
-#   docker build -f Dockerfile.web -t eaios-web .
-#   docker run -p 8000:8000 -e SEED_ON_START=1 eaios-web
+#   docker build -f Dockerfile.web -t k-os-web .
+#   docker run -p 8000:8000 -e SEED_ON_START=1 k-os-web
 
 # ── Stage 1: build the frontend ──────────────────────────────────────────
 FROM node:20-alpine AS web

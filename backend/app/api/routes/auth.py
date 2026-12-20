@@ -177,7 +177,7 @@ def login(body: LoginIn, request: Request, tasks: BackgroundTasks,
                   request.client.host if request.client else "")
         return _session_payload(user, org)
 
-    user = db.scalar(select(User).where(User.email == body.email))
+    user = db.scalar(select(User).where(User.email == demo.canonical_email(body.email)))
     if user is None or not verify_password(body.password, user.hashed_password):
         audit.log(db, "auth.failed", None, body.email, request.client.host if request.client else "")
         raise HTTPException(401, "Invalid credentials")

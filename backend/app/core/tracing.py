@@ -35,7 +35,7 @@ try:  # pragma: no cover
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-        provider = TracerProvider(resource=Resource.create({"service.name": "eaios-backend"}))
+        provider = TracerProvider(resource=Resource.create({"service.name": "k-os-backend"}))
         provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
         _ot.set_tracer_provider(provider)
         _otel_tracer = _ot.get_tracer("k-os")

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # K-OS one-click launcher — macOS / Linux
-# First run: chmod +x start-eaios.sh && ./start-eaios.sh
+# First run: chmod +x start-kos.sh && ./start-kos.sh
 set -e
 cd "$(dirname "$0")"
 
@@ -41,6 +41,6 @@ if command -v open > /dev/null; then open http://localhost:5173; \
 elif command -v xdg-open > /dev/null; then xdg-open http://localhost:5173; fi
 
 echo ""
-echo " K-OS is up.  Logs: backend.log / frontend.log · Stop with ./stop-eaios.sh"
-echo " Login: admin@eaios.dev / admin12345  (or maya@eaios.dev / demo12345)"
+echo " K-OS is up.  Logs: backend.log / frontend.log · Stop with ./stop-kos.sh"
+echo " Login: admin@k-os.dev / admin12345  (or manager@k-os.dev / demo12345)"
 echo " If Ollama is running, the AI answers with your local model automatically."

@@ -143,7 +143,7 @@ def seed() -> None:
             ])
             db.commit()
 
-    print("Seed complete — login: admin@eaios.dev / admin12345 · manager@eaios.dev / demo12345")
+    print("Seed complete — login: admin@k-os.dev / admin12345 · manager@k-os.dev / demo12345")
 
 
 if __name__ == "__main__":

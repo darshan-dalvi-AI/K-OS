@@ -158,7 +158,7 @@ keys by default, so an ORM-only cascade passes the test suite and fails on Postg
 | Workflow builder | custom node canvas → JSON DAG → agent runtime | services/workflows.py, Automations app |
 | Observability | span traces per request; Traces app; optional OTel/Langfuse export | core/tracing.py, Traces app |
 | Rate limiting | token buckets, Redis slot-in | core/ratelimit.py |
-| K8s | Helm chart (HPA, Qdrant STS, TLS ingress, backup CronJob) + raw manifests | deploy/helm/eaios, deploy/k8s.yaml |
+| K8s | Helm chart (HPA, Qdrant STS, TLS ingress, backup CronJob) + raw manifests | deploy/helm/k-os, deploy/k8s.yaml |
 | CI/CD | pytest + builds + GHCR push on main + gated Helm deploy | .github/workflows/ci.yml |
 | CRDT collaborative editing | Yjs over a WS relay; server never merges | core/collab.py, Code app |
 | Code version control | content-addressed blobs, commits, branches, diffs | services/vcs.py |

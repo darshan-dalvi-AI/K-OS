@@ -31,10 +31,10 @@ spec:
                 - |
                   set -e
                   TS=$(date +%Y%m%d-%H%M%S)
-                  pg_dump "$DATABASE_URL" | gzip > /backups/eaios-$TS.sql.gz
-                  echo "backup written: eaios-$TS.sql.gz ($(du -h /backups/eaios-$TS.sql.gz | cut -f1))"
+                  pg_dump "$DATABASE_URL" | gzip > /backups/k-os-$TS.sql.gz
+                  echo "backup written: k-os-$TS.sql.gz ($(du -h /backups/k-os-$TS.sql.gz | cut -f1))"
                   # retention
-                  find /backups -name 'eaios-*.sql.gz' -mtime +{{ .Values.backup.keepDays }} -delete
+                  find /backups -name 'k-os-*.sql.gz' -mtime +{{ .Values.backup.keepDays }} -delete
               envFrom:
                 - secretRef: { name: {{ .Release.Name }}-secrets }
               volumeMounts:

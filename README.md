@@ -1,8 +1,6 @@
 # K-OS — A Knowledge Operating System for the Enterprise
 
-<!-- Repo path stays /EAIOS until the GitHub repository itself is renamed;
-     changing it here first only produces a broken badge. -->
-![CI](https://github.com/darshan-dalvi-AI/EAIOS/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/darshan-dalvi-AI/K-OS/actions/workflows/ci.yml/badge.svg)
 
 **A hybrid multimodal RAG, multi-agent AI platform for enterprise knowledge — presented as a literal operating system in the browser.**
 
@@ -78,7 +76,7 @@ commit, database, email provider, AI model state and last backup — names only,
 
 **Sign up your company** — on the login screen, click **"Create your workspace →"**, enter a company name, your name, a work email and password. You become the admin of a brand-new, empty, isolated workspace — then use the Setup Guide to invite your team.
 
-**Demo logins** — `admin@eaios.dev / admin12345` (admin) · `manager@eaios.dev / demo12345` · `hr@eaios.dev / demo12345` · `employee@eaios.dev / demo12345`
+**Demo logins** — `admin@k-os.dev / admin12345` (admin) · `manager@k-os.dev / demo12345` · `hr@k-os.dev / demo12345` · `employee@k-os.dev / demo12345`
 
 On the public deployment these open a **private throwaway workspace** rather than a
 shared one, so two visitors never see each other's uploads — see `DEMO_SANDBOX` in
@@ -124,7 +122,7 @@ backend/app/
                · backup (daily snapshot + restore CLI) · keepalive
   llm/         provider abstraction (mock/ollama/openai/anthropic)
   seed.py      demo users + documents through the real pipeline
-backend/tests/ 608 tests — auth · RBAC · JWT · tenancy isolation · realtime privacy · chunking · SQL guardrails
+backend/tests/ 610 tests — auth · RBAC · JWT · tenancy isolation · realtime privacy · chunking · SQL guardrails
                · graph engine · KG · workflows · WS · concurrent editing · code-runner sandbox
                · password recovery · backups (restore round-trip) · model fallback · search at scale
 frontend/src/
@@ -169,7 +167,7 @@ docs/          architecture · API reference · roadmap · demo script · deploy
 | Coding Agent (9th agent) | ✅ implemented |
 | MCP server (`python -m app.mcp_server`) | ✅ implemented |
 | Dark/Light mode + PWA offline shell | ✅ implemented |
-| Kubernetes: Helm chart + HPA + TLS + backup CronJob | ✅ deploy/helm/eaios (raw manifests in deploy/k8s.yaml) |
+| Kubernetes: Helm chart + HPA + TLS + backup CronJob | ✅ deploy/helm/k-os (raw manifests in deploy/k8s.yaml) |
 | Rate limiting (token buckets, Redis-ready) | ✅ implemented |
 | Load tested — 100 concurrent users, 0 errors | ✅ 98 req/s, p95 2.1s (single worker, SQLite) |
 | CI/CD: tests + GHCR image push + gated Helm deploy | ✅ .github/workflows/ci.yml |
@@ -231,7 +229,7 @@ docs/          architecture · API reference · roadmap · demo script · deploy
 ## Testing
 
 ```bash
-cd backend && pytest -q                       # 608 tests
+cd backend && pytest -q                       # 610 tests
 cd backend && pytest -q -n 4 --dist loadfile  # ~4x faster (pytest-xdist)
 ```
 

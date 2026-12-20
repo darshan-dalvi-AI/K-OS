@@ -116,7 +116,7 @@ def ping_once() -> bool:
         # trust_env=False: a proxy set in the environment would send this
         # somewhere other than our own host, which defeats the entire point.
         with httpx.Client(timeout=20.0, trust_env=False, follow_redirects=True) as client:
-            response = client.get(url, headers={"User-Agent": "eaios-keepalive/1"})
+            response = client.get(url, headers={"User-Agent": "k-os-keepalive/1"})
         ok = response.status_code < 500
         if not ok:
             log.warning("keep-alive ping returned %s", response.status_code)

@@ -14,7 +14,7 @@ import { useOS } from "../store";
 import InstallButton from "./InstallButton";
 import Mark from "./Mark";
 
-const GITHUB_URL = "https://github.com/darshan-dalvi-AI/EAIOS";
+const GITHUB_URL = "https://github.com/darshan-dalvi-AI/K-OS";
 const DOCS_ANCHOR = "#architecture";
 const CONTACT_EMAIL = "darshanydalvi2005@gmail.com";
 

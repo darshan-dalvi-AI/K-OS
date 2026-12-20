@@ -637,13 +637,13 @@ export async function apiExportReport(title: string, content: string, format: "p
     if (!res.ok) throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);
     const blob = await res.blob();
     const name = (res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1])
-      || `eaios-report.${format}`;
+      || `k-os-report.${format}`;
     triggerDownload(blob, name);
     return;
   }
   // demo mode: markdown download works entirely client-side
   triggerDownload(new Blob([content], { type: "text/markdown" }),
-    `${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "eaios-report"}.md`);
+    `${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "k-os-report"}.md`);
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -937,7 +937,7 @@ export async function apiExportMyData(): Promise<void> {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `eaios-export-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `k-os-export-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

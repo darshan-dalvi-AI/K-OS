@@ -1,5 +1,5 @@
 /**
- * EAIOS — Primary Research Questionnaire
+ * K-OS — Primary Research Questionnaire
  * Builds the 18-item survey from 3_Primary_Research.docx as a live Google Form.
  *
  * ── HOW TO RUN (about 60 seconds) ─────────────────────────────────────────
@@ -17,8 +17,8 @@
  * re-run it after editing.
  */
 
-function createEaiosSurvey() {
-  var form = FormApp.create('EAIOS — AI Adoption, Trust and Information Retrieval');
+function createKosSurvey() {
+  var form = FormApp.create('K-OS — AI Adoption, Trust and Information Retrieval');
 
   form.setDescription(
     'This short survey supports a final-year Computer Engineering major project at ' +
@@ -193,7 +193,7 @@ function createEaiosSurvey() {
       .setRequired(false);
 
   /* ── Responses spreadsheet ──────────────────────────────────────────── */
-  var sheet = SpreadsheetApp.create('EAIOS Survey — Responses');
+  var sheet = SpreadsheetApp.create('K-OS Survey — Responses');
   form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
 
   Logger.log('════════════════════════════════════════════════════════');

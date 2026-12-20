@@ -32,7 +32,7 @@ timeout /t 8 /nobreak >nul
 start http://localhost:5173
 echo.
 echo  K-OS is up. Keep the two server windows open.
-echo  Login: admin@eaios.dev / admin12345  (or maya@eaios.dev / demo12345)
+echo  Login: admin@k-os.dev / admin12345  (or manager@k-os.dev / demo12345)
 echo  If Ollama is running, the AI answers with your local llama3.1 automatically.
 echo.
 pause

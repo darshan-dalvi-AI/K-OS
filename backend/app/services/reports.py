@@ -217,5 +217,5 @@ def build_docx(title: str, md: str) -> bytes:
 
 
 def safe_filename(title: str, ext: str) -> str:
-    slug = re.sub(r"[^a-zA-Z0-9]+", "-", (title or "eaios-report")).strip("-").lower()[:60] or "eaios-report"
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", (title or "k-os-report")).strip("-").lower()[:60] or "k-os-report"
     return f"{slug}.{ext}"

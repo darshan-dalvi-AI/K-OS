@@ -16,8 +16,8 @@
   <!-- ═══════════ HEADER ═══════════ -->
   <text x="60" y="72" fill="#e8edf7" font-size="40" font-weight="700">K-OS — how it works, end to end</text>
   <text x="60" y="106" fill="#94a3b8" font-size="17">Knowledge Operating System · hybrid multimodal RAG · 9 cooperating agents · knowledge graph · automations · observability</text>
-  <text x="60" y="134" fill="#22d3ee" font-size="16" font-weight="600">live: eaios.onrender.com</text>
-  <text x="330" y="134" fill="#8b5cf6" font-size="16" font-weight="600">code: github.com/darshan-dalvi-AI/EAIOS</text>
+  <text x="60" y="134" fill="#22d3ee" font-size="16" font-weight="600">live: k-os.onrender.com</text>
+  <text x="330" y="134" fill="#8b5cf6" font-size="16" font-weight="600">code: github.com/darshan-dalvi-AI/K-OS</text>
   <line x1="60" y1="152" x2="1500" y2="152" stroke="#2a3854" stroke-width="1"/>
 
   <!-- ═══════════ ① ENTER ═══════════ -->
@@ -261,6 +261,6 @@
 
   <!-- footer -->
   <line x1="60" y1="2084" x2="1500" y2="2084" stroke="#2a3854"/>
-  <text x="60" y="2116" fill="#94a3b8" font-size="14">Try it:  <tspan fill="#22d3ee" font-weight="600">eaios.onrender.com</tspan>  ·  login <tspan fill="#e8edf7">admin@eaios.dev / admin12345</tspan>  ·  ask "How many annual leave days do we get?"</text>
+  <text x="60" y="2116" fill="#94a3b8" font-size="14">Try it:  <tspan fill="#22d3ee" font-weight="600">k-os.onrender.com</tspan>  ·  login <tspan fill="#e8edf7">admin@k-os.dev / admin12345</tspan>  ·  ask "How many annual leave days do we get?"</text>
   <text x="60" y="2142" fill="#5b6b84" font-size="13">B.E. Computer Engineering capstone · Darshan Dalvi · React 18 + TypeScript · FastAPI + SQLAlchemy · StateGraph agents · 2026</text>
 </svg>

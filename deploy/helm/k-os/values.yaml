@@ -1,8 +1,8 @@
 # K-OS Helm values — override per environment (-f values.prod.yaml)
 
 image:
-  backend: ghcr.io/YOUR_USER/eaios-backend
-  frontend: ghcr.io/YOUR_USER/eaios-frontend
+  backend: ghcr.io/YOUR_USER/k-os-backend
+  frontend: ghcr.io/YOUR_USER/k-os-frontend
   tag: latest
   pullPolicy: IfNotPresent
 
@@ -19,7 +19,7 @@ backend:
   env:
     LLM_PROVIDER: "auto"
     EMBEDDING_PROVIDER: "auto"
-    QDRANT_URL: "http://eaios-qdrant:6333"
+    QDRANT_URL: "http://k-os-qdrant:6333"   # {{ release name }}-qdrant; the docs install as "k-os"
     RATE_LIMIT_ENABLED: "1"
 
 frontend:
@@ -39,12 +39,12 @@ qdrant:
 ingress:
   enabled: true
   className: nginx
-  host: eaios.example.com
+  host: k-os.example.com
   tls:
     enabled: true
     # cert-manager: kubectl apply a ClusterIssuer, then set the issuer name here
     issuer: letsencrypt-prod
-    secretName: eaios-tls
+    secretName: k-os-tls
 
 # Secrets — supply real values via --set-file / external-secrets / sealed-secrets.
 secrets:

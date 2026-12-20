@@ -7,10 +7,10 @@ import type {
 } from "../types";
 
 export const MOCK_USERS: (SessionUser & { password: string })[] = [
-  { id: "u1", email: "admin@eaios.dev", full_name: "System Administrator", role: "admin", avatar_hue: 265, password: "admin12345" },
-  { id: "u4", email: "hr@eaios.dev", full_name: "People Team", role: "hr", avatar_hue: 330, password: "demo12345" },
-  { id: "u2", email: "manager@eaios.dev", full_name: "Team Manager", role: "manager", avatar_hue: 180, password: "demo12345" },
-  { id: "u3", email: "employee@eaios.dev", full_name: "Staff Member", role: "employee", avatar_hue: 210, password: "demo12345" },
+  { id: "u1", email: "admin@k-os.dev", full_name: "System Administrator", role: "admin", avatar_hue: 265, password: "admin12345" },
+  { id: "u4", email: "hr@k-os.dev", full_name: "People Team", role: "hr", avatar_hue: 330, password: "demo12345" },
+  { id: "u2", email: "manager@k-os.dev", full_name: "Team Manager", role: "manager", avatar_hue: 180, password: "demo12345" },
+  { id: "u3", email: "employee@k-os.dev", full_name: "Staff Member", role: "employee", avatar_hue: 210, password: "demo12345" },
 ];
 
 export const DOCS: Doc[] = [
@@ -45,7 +45,7 @@ const FEED_TEMPLATES: [string, string, FeedEvent["kind"]][] = [
   ["system", "Indexed Onboarding_Deck_v4.pptx → 38 chunks", "index"],
   ["analytics", "Generated weekly adoption digest for #leadership", "run"],
   ["memory", "Stored preference: “summaries under 200 words”", "run"],
-  ["system", "manager@eaios.dev signed in from 10.0.4.12", "auth"],
+  ["system", "manager@k-os.dev signed in from 10.0.4.12", "auth"],
   ["research", "Fetched 4 sources for “EU AI Act enforcement”", "run"],
   ["report", "Built exec summary “Q3 revenue drivers” (1,240 words)", "run"],
   ["document", "Summarized Nimbus contract §7 termination clauses", "run"],
@@ -72,14 +72,14 @@ export const DOCS_BY_TYPE = [
 export const AGENT_USAGE = AGENTS.map((a) => ({ name: a.name.replace(" Agent", ""), value: a.runs }));
 
 export const AUDIT_ROWS = [
-  { time: "09:41:22", user: "admin@eaios.dev", action: "model.config", detail: "LLM provider → ollama/llama3.1" },
-  { time: "09:38:10", user: "manager@eaios.dev", action: "document.upload", detail: "Onboarding_Deck_v4.pptx (5.9 MB)" },
-  { time: "09:31:47", user: "dev@eaios.dev", action: "auth.login", detail: "ip=10.0.4.31" },
-  { time: "09:22:05", user: "manager@eaios.dev", action: "chat.query", detail: "agent=document conf=91%" },
-  { time: "09:15:33", user: "admin@eaios.dev", action: "user.update", detail: "dev@eaios.dev role → employee" },
+  { time: "09:41:22", user: "admin@k-os.dev", action: "model.config", detail: "LLM provider → ollama/llama3.1" },
+  { time: "09:38:10", user: "manager@k-os.dev", action: "document.upload", detail: "Onboarding_Deck_v4.pptx (5.9 MB)" },
+  { time: "09:31:47", user: "dev@k-os.dev", action: "auth.login", detail: "ip=10.0.4.31" },
+  { time: "09:22:05", user: "manager@k-os.dev", action: "chat.query", detail: "agent=document conf=91%" },
+  { time: "09:15:33", user: "admin@k-os.dev", action: "user.update", detail: "dev@k-os.dev role → employee" },
   { time: "08:58:19", user: "system", action: "index.complete", detail: "Sales_Pipeline_Q3.csv → 9 chunks" },
-  { time: "08:44:02", user: "manager@eaios.dev", action: "report.generate", detail: "Q3 revenue drivers" },
-  { time: "08:31:56", user: "admin@eaios.dev", action: "auth.login", detail: "ip=10.0.1.2" },
+  { time: "08:44:02", user: "manager@k-os.dev", action: "report.generate", detail: "Q3 revenue drivers" },
+  { time: "08:31:56", user: "admin@k-os.dev", action: "auth.login", detail: "ip=10.0.1.2" },
 ];
 
 export const DB_SCHEMA: { table: string; rows: number; columns: string[] }[] = [
@@ -276,7 +276,7 @@ export function mockRunWorkflow(wf: WorkflowDef, input: string): WorkflowRunInfo
 export const MOCK_TRACES: TraceInfo[] = [
   {
     id: "tr-3f8a21", name: "Summarize the leave policy and email it to HR", kind: "chat",
-    user: "manager@eaios.dev", started_at: "2026-07-04T09:41:12Z", duration_ms: 2412, status: "ok",
+    user: "manager@k-os.dev", started_at: "2026-07-04T09:41:12Z", duration_ms: 2412, status: "ok",
     spans: [
       { name: "planner", kind: "agent", offset_ms: 2, duration_ms: 118, status: "ok", attrs: { subtasks: 2 } },
       { name: "hybrid_search", kind: "retrieval", offset_ms: 128, duration_ms: 64, status: "ok", attrs: { hits: 6 } },
@@ -288,7 +288,7 @@ export const MOCK_TRACES: TraceInfo[] = [
   },
   {
     id: "tr-9b02cd", name: "workflow: Upload digest", kind: "workflow",
-    user: "admin@eaios.dev", started_at: "2026-07-04T09:12:44Z", duration_ms: 1876, status: "ok",
+    user: "admin@k-os.dev", started_at: "2026-07-04T09:12:44Z", duration_ms: 1876, status: "ok",
     spans: [
       { name: "Summarize (document)", kind: "agent", offset_ms: 4, duration_ms: 1211, status: "ok", attrs: { workflow: "Upload digest" } },
       { name: "hybrid_search", kind: "retrieval", offset_ms: 12, duration_ms: 58, status: "ok", attrs: { hits: 6 } },
@@ -298,7 +298,7 @@ export const MOCK_TRACES: TraceInfo[] = [
   },
   {
     id: "tr-c41e77", name: "How are Atlas and Nimbus Cloud related?", kind: "chat",
-    user: "dev@eaios.dev", started_at: "2026-07-04T08:55:03Z", duration_ms: 1421, status: "ok",
+    user: "dev@k-os.dev", started_at: "2026-07-04T08:55:03Z", duration_ms: 1421, status: "ok",
     spans: [
       { name: "planner", kind: "agent", offset_ms: 1, duration_ms: 92, status: "ok", attrs: { subtasks: 1 } },
       { name: "hybrid_search", kind: "retrieval", offset_ms: 98, duration_ms: 71, status: "ok", attrs: { hits: 6 } },

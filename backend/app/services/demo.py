@@ -44,6 +44,23 @@ DEMO_EMAILS = {
     "maya@eaios.dev", "dev@eaios.dev", "riya@eaios.dev",
 }
 
+# The product is called K-OS now, so the published addresses use k-os.dev.
+# Accounts are still stored under their original addresses (tests, seeds and
+# existing databases name them), and each K-OS address signs in as its
+# original. Applied before any lookup, sandboxed or not.
+PUBLIC_ADDRESSES = {
+    "admin@k-os.dev": "admin@eaios.dev",
+    "manager@k-os.dev": "manager@eaios.dev",
+    "employee@k-os.dev": "employee@eaios.dev",
+    "hr@k-os.dev": "hr@eaios.dev",
+}
+DEMO_EMAILS |= set(PUBLIC_ADDRESSES)
+
+
+def canonical_email(email: str) -> str:
+    """The stored address for a published K-OS demo address; anything else unchanged."""
+    return PUBLIC_ADDRESSES.get(email.strip().lower(), email)
+
 # Roles, not people. A public sign-in screen showing real names puts those
 # names in front of every visitor, and a demo persona is a job title anyway.
 #
@@ -71,7 +88,7 @@ def is_persona_name(full_name: str) -> bool:
 
 
 def _persona(email: str) -> tuple[str, str, int]:
-    key = email.strip().lower()
+    key = canonical_email(email).strip().lower()
     return _ROLE_BY_EMAIL.get(_ALIASES.get(key, key), ("admin", "Demo User", 265))
 
 

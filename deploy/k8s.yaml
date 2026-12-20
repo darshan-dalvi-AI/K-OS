@@ -7,7 +7,7 @@ metadata: { name: k-os }
 ---
 apiVersion: v1
 kind: Secret
-metadata: { name: eaios-secrets, namespace: k-os }
+metadata: { name: k-os-secrets, namespace: k-os }
 type: Opaque
 stringData:
   SECRET_KEY: "change-me-long-random"
@@ -24,9 +24,9 @@ spec:
     spec:
       containers:
         - name: api
-          image: ghcr.io/YOUR_USER/eaios-backend:latest
+          image: ghcr.io/YOUR_USER/k-os-backend:latest
           ports: [{ containerPort: 8000 }]
-          envFrom: [{ secretRef: { name: eaios-secrets } }]
+          envFrom: [{ secretRef: { name: k-os-secrets } }]
           env:
             - { name: QDRANT_URL, value: "http://qdrant:6333" }
             - { name: LLM_PROVIDER, value: "auto" }
@@ -65,7 +65,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: ghcr.io/YOUR_USER/eaios-frontend:latest
+          image: ghcr.io/YOUR_USER/k-os-frontend:latest
           ports: [{ containerPort: 80 }]
           resources:
             requests: { cpu: 50m, memory: 64Mi }
@@ -113,7 +113,7 @@ metadata:
   annotations: { nginx.ingress.kubernetes.io/proxy-body-size: 50m }
 spec:
   rules:
-    - host: eaios.example.com
+    - host: k-os.example.com
       http:
         paths:
           - path: /api

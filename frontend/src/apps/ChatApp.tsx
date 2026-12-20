@@ -146,7 +146,7 @@ export default function ChatApp() {
     const blob = new Blob([`# K-OS conversation — ${new Date().toLocaleString()}\n\n${lines.join("\n\n---\n\n")}\n`], { type: "text/markdown" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `eaios-chat-${Date.now()}.md`;
+    a.download = `k-os-chat-${Date.now()}.md`;
     a.click();
     URL.revokeObjectURL(a.href);
   }

@@ -1,5 +1,5 @@
 /**
- * EAIOS — Primary Research Questionnaire (10 questions)
+ * K-OS — Primary Research Questionnaire (10 questions)
  *
  * A short form gets finished. Ten questions takes about three minutes, which
  * is the difference between 60 responses and 12 — and for a review panel, a
@@ -37,8 +37,8 @@
  * re-run it after editing.
  */
 
-function createEaiosSurvey10() {
-  var form = FormApp.create('EAIOS — How does your team find and trust company information?');
+function createKosSurvey10() {
+  var form = FormApp.create('K-OS — How does your team find and trust company information?');
 
   form.setDescription(
     'A final-year engineering research survey (B.E. Computer Engineering, ' +
@@ -55,7 +55,7 @@ function createEaiosSurvey10() {
   form.setShowLinkToRespondAgain(false);
   form.setConfirmationMessage(
     'Thank you — your answers genuinely help. If you would like to see the ' +
-    'finished platform, it is at eaios.onrender.com');
+    'finished platform, it is at k-os.onrender.com');
 
   // ── Q1 ── who is answering ─────────────────────────────────────────────
   form.addListItem()
@@ -218,7 +218,7 @@ function createEaiosSurvey10() {
   // ── linked responses spreadsheet ───────────────────────────────────────
   // Created explicitly rather than left to Google's "create spreadsheet"
   // button, so the file has a predictable name to cite in the report.
-  var sheet = SpreadsheetApp.create('EAIOS — Primary Research Responses (10Q)');
+  var sheet = SpreadsheetApp.create('K-OS — Primary Research Responses (10Q)');
   form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
 
   Logger.log('==============================================================');

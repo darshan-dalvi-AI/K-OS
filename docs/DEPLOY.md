@@ -59,7 +59,7 @@ DATABASE_URL=postgresql+psycopg://…new-db… python -m app.services.backup res
 It refuses to run against a database that already has users.
 
 ### Custom domain (optional)
-Service → Settings → Custom Domains → add `eaios.yourdomain.com`, create the
+Service → Settings → Custom Domains → add `k-os.yourdomain.com`, create the
 CNAME it shows, TLS is automatic.
 
 ## Path B — Hugging Face Spaces (free, AI-community visibility)
@@ -74,23 +74,23 @@ CNAME it shows, TLS is automatic.
 ## Path C — any Docker host / VPS
 
 ```bash
-docker build -f Dockerfile.web -t eaios-web .
+docker build -f Dockerfile.web -t k-os-web .
 docker run -d -p 80:8000 \
   -e SECRET_KEY=$(openssl rand -hex 32) \
   -e OPENAI_API_KEY=gsk_... \
   -e OPENAI_BASE_URL=https://api.groq.com/openai/v1 \
   -e OPENAI_MODEL=llama-3.1-8b-instant \
-  -v eaios-data:/app  \
-  eaios-web
+  -v k-os-data:/app  \
+  k-os-web
 ```
 The named volume keeps SQLite + uploads across restarts.
 
 ## Path D — Kubernetes (production story)
 
-`deploy/helm/eaios` — HPA, Qdrant StatefulSet, TLS ingress, nightly backups:
+`deploy/helm/k-os` — HPA, Qdrant StatefulSet, TLS ingress, nightly backups:
 ```bash
-helm upgrade --install k-os deploy/helm/eaios -n k-os --create-namespace \
-  --set ingress.host=eaios.yourdomain.com
+helm upgrade --install k-os deploy/helm/k-os -n k-os --create-namespace \
+  --set ingress.host=k-os.yourdomain.com
 ```
 CI can do this for you: push to GitHub → Actions → **CI → Run workflow**
 (after adding a `KUBE_CONFIG` secret). See `.github/workflows/ci.yml`.
