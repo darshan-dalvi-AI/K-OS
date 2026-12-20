@@ -89,7 +89,7 @@ The frontend auto-detects the backend. If it's down, every app still works in **
 ```
 React 18 + TS (OS shell: windows/dock/palette)
         │  REST /api   WS /api/ws (presence · CRDT relay)
-FastAPI ──► Orchestrator ──► Planning Agent ──► 9 specialist agents
+FastAPI ──► Orchestrator ──► Planning Agent ──► 8 specialist agents
         │                         │
         │                  Hybrid RAG engine
         │            (parse→chunk→embed→index)
