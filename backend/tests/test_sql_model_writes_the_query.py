@@ -100,3 +100,15 @@ def test_plain_counts_are_recognised():
     assert _plain_count("how many documents do we have?", "documents")
     assert not _plain_count("how many documents failed to index?", "documents")
     assert not _plain_count("how many p1 tickets did users raise?", "users")
+
+
+def test_the_instructions_hold_no_real_date_to_copy():
+    """Live: "Tell me about overdue invoices" came back filtered to October
+    2026 - the month used as an example in the prompt. One of the two overdue
+    invoices was silently missing."""
+    import re
+
+    from app.agents.sql_agent import SYSTEM
+
+    assert not re.search(r"\b20\d\d\b", SYSTEM)
+    assert "Filter ONLY on what the question asks for" in SYSTEM

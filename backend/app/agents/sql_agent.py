@@ -149,7 +149,10 @@ class _GuardReject(Exception):
 SYSTEM = (
     "You are the SQL Agent. Generate a single read-only SQL SELECT statement for the schema below. "
     "Text values must match the stored values exactly: copy names, codes and date formats from the "
-    "'e.g.' examples (dates stored as text like '2026-10-08' are compared as text, e.g. LIKE '2026-10%'). "
+    "'e.g.' examples (dates stored as text are compared as text in that same format, using LIKE 'YYYY-MM%' "
+    "with the real year and month when the question names a month). "
+    "Filter ONLY on what the question asks for: never add a date, status or other condition it does not "
+    "mention. "
     "Use LIKE with % for partial names. Return ONLY the SQL, no prose, no code fences."
 )
 
