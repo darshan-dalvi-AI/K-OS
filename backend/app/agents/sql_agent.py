@@ -117,6 +117,32 @@ _TABLE_REF = re.compile(
     r'\b(from|join)\b\s*("?[a-zA-Z_]\w*"?)(\s*\.\s*"?[a-zA-Z_]\w*"?)?', re.I)
 
 
+# Worksheet and table names too general to identify anything on their own.
+_GENERIC_TITLE = re.compile(r"^(?:(?:slide|sheet|table|page)[\s\d]*(?:table)?[\s\d]*|about|data|summary|notes?|overview|total|list)$")
+_COUNT_WORDS = re.compile(
+    r"\b(?:how many|number of|count(?: of)?|total|the|a|an|do|does|did|we|i|you|have|has|had|got|are|is|there|in|of|"
+    r"our|my|all|rows?|records?|entries|items|table|sheet|file|please|currently|now|show|me|what|whats|give|and)\b")
+
+
+def _plain_count(q: str, name: str) -> bool:
+    """True for "how many X are there" - and false once the question carries
+    anything a bare COUNT(*) would silently ignore ("... are overdue")."""
+    if not re.search(r"\bhow many\b|\bcount\b|\bnumber of\b", q):
+        return False
+    rest = q.replace(name, " ").replace(name.replace("_", " "), " ")
+    rest = re.sub(rf"\b{re.escape(name.rstrip('s'))}s?\b", " ", rest)
+    return not re.search(r"[a-z0-9]", _COUNT_WORDS.sub(" ", rest))
+
+
+def _extract_select(raw: str) -> str:
+    """The SELECT in a model reply, with or without code fences or a lead-in."""
+    fenced = re.search(r"```(?:\w+)?\s*(select\b.*?)```", raw, re.I | re.S)
+    text_ = (fenced.group(1) if fenced else raw).strip().strip("`").strip()
+    if text_.lower().startswith("sql"):
+        text_ = text_[3:].strip()
+    return text_ if text_.lower().startswith("select") else ""
+
+
 class _GuardReject(Exception):
     """Raised when a query can't be guaranteed to stay inside one workspace."""
 
@@ -141,6 +167,10 @@ class SQLAgent(BaseAgent):
         so it can rewrite the query — up to MAX_SQL_RETRIES times — before
         the user ever sees a failure."""
         sql = self._generate(question)
+        if not sql:
+            return SQLOut(sql="", explanation="No query was run.",
+                          warning="I couldn't turn that into a database query. Name the table or column you "
+                                  "mean, or ask the Document Agent if the answer is in a document.")
         last_error = ""
         for attempt in range(1 + MAX_SQL_RETRIES):
             problem = self._validate(sql)
@@ -274,6 +304,8 @@ class SQLAgent(BaseAgent):
 
     def _run(self, task: str) -> AgentResult:
         out = self.answer(task)
+        if out.warning and not out.sql:
+            return AgentResult(answer=out.warning, confidence=20)
         if out.warning:
             return AgentResult(answer=f"SQL blocked or failed: {out.warning}\n\n```sql\n{out.sql}\n```", confidence=30)
         preview = "\n".join(" | ".join(str(v) for v in row) for row in out.rows[:8])
@@ -285,28 +317,39 @@ class SQLAgent(BaseAgent):
 
     # ── generation ───────────────────────────────────────────────
     def _generate(self, question: str) -> str:
+        """The model writes the query. The keyword shortcuts below are for when
+        there is no model to ask.
+
+        They used to run first, always. Any question that named a table or
+        document was answered by a template that ignored the rest of it: "How
+        many invoices in the invoices register are overdue?" counted every
+        invoice, and "Tell me about overdue invoices" returned a worksheet
+        called "About". Confident, well-formatted and wrong."""
+        from app.llm.provider import get_llm
+
         q = question.lower()
-        heuristic = self._data_table_heuristic(q) or self._heuristic(q)
-        if heuristic:
-            return heuristic
-        sql = safe_complete(SYSTEM, f"SCHEMA:\n{schema_description(self.db)}\n\nQUESTION: {question}")
-        sql = sql.strip().strip("`").removeprefix("sql").strip()
-        # Mock provider returns prose, not SQL — fall back to a sensible default.
-        if not sql.lower().startswith("select"):
-            return "SELECT doc_type, COUNT(*) AS total FROM documents GROUP BY doc_type"
-        return sql
+        if get_llm().name != "mock":
+            raw = safe_complete(SYSTEM, f"SCHEMA:\n{schema_description(self.db)}\n\nQUESTION: {question}")
+            # No query (the model declined, or the provider is down) and no
+            # shortcut either: "" makes answer() say so, instead of running
+            # an unrelated query and presenting it as the answer.
+            return _extract_select(raw) or self._data_table_heuristic(q) or self._heuristic(q) or ""
+        return (self._data_table_heuristic(q) or self._heuristic(q)
+                or "SELECT doc_type, COUNT(*) AS total FROM documents GROUP BY doc_type")
 
     def _data_table_heuristic(self, q: str) -> str | None:
-        """Uploaded structured tables (advanced document parsing): if the
-        question names a document/table that was materialized, query it
-        directly — precise structured retrieval instead of text chunks."""
+        """Offline only: a question that names an uploaded table or document
+        gets that table. A count is returned only for a plain "how many rows";
+        with any condition in the question the rows are shown instead, because
+        an unfiltered total would be a wrong answer rather than a partial one."""
         from app.models import DataTable
 
         try:
             for dt in self.db.query(DataTable).order_by(DataTable.created_at.desc()).limit(50):
-                names = {dt.table_name.lower(), dt.title.lower(), dt.doc_title.lower()}
-                if any(n and n in q for n in names):
-                    if "how many" in q or "count" in q:
+                for name in (dt.table_name.lower(), dt.doc_title.lower(), dt.title.lower()):
+                    if not name or _GENERIC_TITLE.match(name) or not re.search(rf"(?<!\w){re.escape(name)}(?!\w)", q):
+                        continue
+                    if _plain_count(q, name):
                         return f'SELECT COUNT(*) AS total FROM "{dt.table_name}"'
                     return f'SELECT * FROM "{dt.table_name}" LIMIT 20'
         except Exception:  # noqa: BLE001 — heuristic only
@@ -314,11 +357,10 @@ class SQLAgent(BaseAgent):
         return None
 
     def _heuristic(self, q: str) -> str | None:
-        """Template routes for the most common analytical asks."""
+        """Offline only: templates for the most common analytical asks."""
         table = next((t for t in ("users", "documents", "conversations", "messages", "agent_runs", "audit_logs") if t.rstrip("s") in q or t in q), None)
-        if "how many" in q or "count" in q or "number of" in q:
-            if table:
-                return f"SELECT COUNT(*) AS total FROM {table}"
+        if table and _plain_count(q, table):
+            return f"SELECT COUNT(*) AS total FROM {table}"
         if table == "documents" and ("type" in q or "by" in q):
             return "SELECT doc_type, COUNT(*) AS total FROM documents GROUP BY doc_type ORDER BY total DESC"
         if table == "users" and "role" in q:

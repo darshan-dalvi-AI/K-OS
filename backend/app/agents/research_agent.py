@@ -10,6 +10,7 @@ few sentences with numbered citations; otherwise the extracts are shown as
 they are.
 """
 import logging
+from urllib.parse import quote
 
 from app.agents.base import AgentResult, BaseAgent
 from app.schemas import Citation
@@ -43,6 +44,10 @@ def _duckduckgo(query: str) -> list[tuple[str, str, str]]:
     return found
 
 
+def _page_name(title: str) -> str:
+    return quote(title.replace(" ", "_"), safe="")
+
+
 def _wikipedia(query: str, limit: int = 3) -> list[tuple[str, str, str]]:
     """[(title, url, extract)] for the best Wikipedia matches; [] on failure."""
     import httpx
@@ -60,7 +65,9 @@ def _wikipedia(query: str, limit: int = 3) -> list[tuple[str, str, str]]:
     found: list[tuple[str, str, str]] = []
     for title in titles:
         try:
-            s = httpx.get("https://en.wikipedia.org/api/rest_v1/page/summary/" + title.replace(" ", "_"),
+            # Encoded in full: a slash left in "ISO/IEC 27001" reads as another
+            # path segment, and every page about an ISO/IEC standard was "not found".
+            s = httpx.get("https://en.wikipedia.org/api/rest_v1/page/summary/" + _page_name(title),
                           headers=UA, timeout=TIMEOUT)
             s.raise_for_status()
             page = s.json()
@@ -69,7 +76,7 @@ def _wikipedia(query: str, limit: int = 3) -> list[tuple[str, str, str]]:
         extract = (page.get("extract") or "").strip()
         if extract:
             url = (page.get("content_urls", {}).get("desktop", {}) or {}).get("page") or \
-                "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
+                "https://en.wikipedia.org/wiki/" + _page_name(title)
             found.append((page.get("title") or title, url, extract))
     return found
 

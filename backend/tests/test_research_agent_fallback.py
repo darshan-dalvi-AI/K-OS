@@ -64,3 +64,22 @@ def test_says_so_plainly_when_nothing_answers(monkeypatch):
     monkeypatch.setattr(httpx, "get", _web(ddg_works=False, wiki_works=False))
     out = _agent()._run("What is PostgreSQL?")
     assert out.confidence <= 20 and "couldn't find" in out.answer
+
+
+def test_a_title_with_a_slash_is_requested_as_one_page(monkeypatch):
+    """Live: "What is ISO 27001?" found nothing. Every match is titled
+    "ISO/IEC ...", and the raw slash made Wikipedia look for another page."""
+    asked = []
+
+    def get(url, params=None, headers=None, **_k):
+        if "duckduckgo" in url:
+            return _Resp(202)
+        if "w/api.php" in url:
+            return _Resp(200, {"query": {"search": [{"title": "ISO/IEC 27001"}]}})
+        asked.append(url)
+        return _Resp(200, {"title": "ISO/IEC 27001", "extract": "An information security standard."})
+
+    monkeypatch.setattr(httpx, "get", get)
+    out = _agent()._run("What is ISO 27001?")
+    assert asked == ["https://en.wikipedia.org/api/rest_v1/page/summary/ISO%2FIEC_27001"]
+    assert "information security standard" in out.answer
