@@ -21,6 +21,10 @@ from app.services.plans import LimitReached
 
 log = logging.getLogger("k-os")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+# httpx writes every address it calls into the log, and some carry something
+# private: the sign-in token sent to Google, the words of a web search.
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 
 _BOOTSTRAP_EMAIL = "admin@eaios.dev"
