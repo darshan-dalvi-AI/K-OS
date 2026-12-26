@@ -134,13 +134,24 @@ def _plain_count(q: str, name: str) -> bool:
     return not re.search(r"[a-z0-9]", _COUNT_WORDS.sub(" ", rest))
 
 
+# The asker's own id, as the model may write it. The value is always bound from
+# the signed-in user, so the worst a wrong query can do is ask about the asker.
+_ME = re.compile(r"(?<![:\w]):me\b")
+_ME_QUOTED = re.compile(r"""(['"]):me\1""")
+_ME_RULE = (
+    "'I', 'me', 'my' and 'the current user' mean the person asking: write their user id as :me, unquoted, and "
+    "never invent an id, name or email for them. Only when they ask for their own tasks, those are the ones WHERE "
+    "owner_id = :me OR assignee_id = :me. "
+)
+
+
 def _extract_select(raw: str) -> str:
     """The SELECT in a model reply, with or without code fences or a lead-in."""
     fenced = re.search(r"```(?:\w+)?\s*(select\b.*?)```", raw, re.I | re.S)
     text_ = (fenced.group(1) if fenced else raw).strip().strip("`").strip()
     if text_.lower().startswith("sql"):
         text_ = text_[3:].strip()
-    return text_ if text_.lower().startswith("select") else ""
+    return _ME_QUOTED.sub(":me", text_) if text_.lower().startswith("select") else ""
 
 
 class _GuardReject(Exception):
@@ -152,7 +163,8 @@ SYSTEM = (
     "'e.g.' examples (dates stored as text are compared as text in that same format, using LIKE 'YYYY-MM%' "
     "with the real year and month when the question names a month). "
     "Filter ONLY on what the question asks for: never add a date, status or other condition it does not "
-    "mention. "
+    "mention. " + _ME_RULE +
+    "Always SELECT the columns you GROUP BY, so each number has its label. "
     "Use LIKE with % for partial names. Return ONLY the SQL, no prose, no code fences."
 )
 
@@ -263,13 +275,13 @@ class SQLAgent(BaseAgent):
         try:
             raw = safe_complete(
                 "You are the SQL Agent's self-check. Your query ran but returned no rows. If a filter value "
-                "does not match how the data is stored (see the 'e.g.' examples), rewrite the query. "
+                "does not match how the data is stored (see the 'e.g.' examples), rewrite the query. " + _ME_RULE +
                 "Return ONLY one read-only SELECT statement — no prose, no fences.",
                 f"SCHEMA:\n{schema_description(self.db)}\n\nQUESTION: {question}\n\n"
                 f"QUERY THAT RETURNED 0 ROWS:\n{sql}\n\nRewritten SQL:",
             )
-            fixed = raw.strip().strip("`").removeprefix("sql").strip()
-            if not fixed.lower().startswith("select") or fixed == sql or self._validate(fixed):
+            fixed = _extract_select(raw)
+            if not fixed or fixed == sql or self._validate(fixed):
                 return None
             scoped, params = self._tenant_scope(fixed)
             columns, rows = self._run_query(scoped, params)
@@ -296,12 +308,11 @@ class SQLAgent(BaseAgent):
         try:
             raw = safe_complete(
                 "You are the SQL Agent's self-correction step. The SQL you wrote failed. "
-                "Fix it. Return ONLY the corrected single read-only SELECT statement — no prose, no fences.",
+                "Fix it. " + _ME_RULE + "Return ONLY the corrected single read-only SELECT statement — no prose, no fences.",
                 f"SCHEMA:\n{schema_description(self.db)}\n\nQUESTION: {question}\n\n"
                 f"FAILED SQL:\n{failed_sql}\n\nDATABASE ERROR:\n{error}\n\nCorrected SQL:",
             )
-            fixed = raw.strip().strip("`").removeprefix("sql").strip()
-            return fixed if fixed.lower().startswith("select") else None
+            return _extract_select(raw) or None
         except Exception:  # noqa: BLE001
             return None
 
@@ -385,8 +396,9 @@ class SQLAgent(BaseAgent):
         table is replaced by ``(SELECT * FROM t WHERE org_id = :org) AS t`` and
         anything that can't be safely scoped is rejected via ``_GuardReject``."""
         org_id = self.db.info.get("org_id")
+        me = {"me": self.user.id} if _ME.search(sql) else {}
         if not org_id:
-            return sql, {}
+            return sql, me
 
         scoped_tables = tenant_tables()
 
@@ -439,7 +451,7 @@ class SQLAgent(BaseAgent):
         for start, end, repl in reversed(edits):
             out = out[:start] + repl + out[end:]
         if not edits:
-            return out, {}
+            return out, me
         params = {"org": org_id}
         if ":me" in out:
             params["me"] = self.user.id
