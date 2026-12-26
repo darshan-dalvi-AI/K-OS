@@ -575,7 +575,10 @@ if _os.path.isdir(_static_dir):
             resp = await super().get_response(path, scope)
             if path.startswith("assets/") or "/assets/" in path:
                 resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-            elif path in ("", ".", "index.html") or path.endswith(".html"):
+            else:
+                # sw.js, the manifest and the icons keep their names across
+                # deploys. Unmarked, Cloudflare held its own copy for hours, so
+                # an installed app heard about a new version hours late.
                 resp.headers["Cache-Control"] = "no-cache"
             return resp
 
