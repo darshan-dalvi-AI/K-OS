@@ -96,16 +96,16 @@ export default function LandingPage() {
       setDemoBusy(false);
     }
   }
-  const [legal, setLegal] = useState<null | "privacy" | "terms" | "contact">(null);
+  const [contactOpen, setContactOpen] = useState(false);
 
   // A dialog a mouse user can dismiss by clicking the backdrop must also be
   // dismissible by keyboard, or a keyboard user is trapped in it (WCAG 2.1.1).
   useEffect(() => {
-    if (!legal) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLegal(null); };
+    if (!contactOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setContactOpen(false); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [legal]);
+  }, [contactOpen]);
 
   // The page is dense with lucide icons that sit beside their own text labels —
   // decorative, so a screen reader should skip them rather than announce dozens
@@ -117,13 +117,6 @@ export default function LandingPage() {
       .forEach((s) => { if (!s.querySelector("title")) s.setAttribute("aria-hidden", "true"); });
   }, []);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!legal) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setLegal(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [legal]);
 
   const copyEmail = async () => {
     try {
@@ -480,82 +473,39 @@ export default function LandingPage() {
         <div className="land-links">
           <a href={GITHUB_URL} target="_blank" rel="noreferrer"><Github size={12} /> GitHub</a>
           <a href={DOCS_ANCHOR}>Documentation</a>
-          <button className="land-flink" onClick={() => setLegal("privacy")}>Privacy</button>
-          <button className="land-flink" onClick={() => setLegal("terms")}>Terms</button>
-          <button className="land-flink" onClick={() => setLegal("contact")}>Contact</button>
+          <a href="/privacy.html">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <button className="land-flink" onClick={() => setContactOpen(true)}>Contact</button>
         </div>
         <span className="faint" style={{ fontSize: 11 }}>
           <Activity size={11} style={{ verticalAlign: -1.5 }} /> B.E. Computer Engineering capstone · © {new Date().getFullYear()} Darshan Dalvi
         </span>
       </footer>
 
-      {/* ── privacy / terms / contact ── */}
-      {legal && (
-        <div className="land-modal-backdrop" onClick={() => setLegal(null)} role="dialog" aria-modal="true">
+      {/* ── contact ── */}
+      {contactOpen && (
+        <div className="land-modal-backdrop" onClick={() => setContactOpen(false)} role="dialog" aria-modal="true">
           <div className="land-modal card" onClick={(e) => e.stopPropagation()}>
             <div className="land-modal-head">
-              <h3>
-                {legal === "privacy" && "Privacy Policy"}
-                {legal === "terms" && "Terms of Use"}
-                {legal === "contact" && "Contact"}
-              </h3>
-              <button className="btn sm" onClick={() => setLegal(null)} aria-label="Close dialog"><X size={13} /></button>
+              <h3>Contact</h3>
+              <button className="btn sm" onClick={() => setContactOpen(false)} aria-label="Close dialog"><X size={13} /></button>
             </div>
 
-            {legal === "privacy" && (
-              <div className="land-modal-body">
-                <p><b>What K-OS stores.</b> Documents you upload, the chunks and embeddings derived from
-                them, your account (name, email, role), chat history, and an append-only audit log. In the
-                hosted demo this lives in an ephemeral database that resets periodically; in demo mode
-                (no backend) nothing leaves your browser at all.</p>
-                <p><b>Where AI processing happens.</b> When a language-model key is configured, your
-                questions and relevant document passages are sent to the configured provider (e.g.
-                OpenRouter or a fully local Ollama model) solely to generate answers. No data is sold or
-                used for advertising, and there is no third-party tracking on this site.</p>
-                <p><b>PII protection.</b> People, email addresses and phone numbers detected in your
-                documents are classified as sensitive; every agent or API access to them is recorded in
-                the audit log and surfaced on the live security feed.</p>
-                <p><b>Your choices.</b> Delete your documents any time from the Knowledge app — vectors,
-                extracted SQL tables and graph entities are removed with them. Questions or removal
-                requests: use the Contact link.</p>
+            <div className="land-modal-body">
+              <p>Questions, feedback, bug reports or collaboration — pick whichever is easiest:</p>
+              <div className="land-contact-row">
+                <Mail size={14} />
+                <span className="mono-email">{CONTACT_EMAIL}</span>
+                <button className="btn sm" onClick={copyEmail}><Copy size={12} /> {copied ? "Copied!" : "Copy"}</button>
+                <a className="btn sm" href={`mailto:${CONTACT_EMAIL}`}>Open mail app</a>
               </div>
-            )}
-
-            {legal === "terms" && (
-              <div className="land-modal-body">
-                <p><b>What this is.</b> K-OS is an open-source B.E. Computer Engineering capstone
-                project demonstrating enterprise AI architecture. It is provided free of charge for
-                evaluation, learning and demonstration purposes.</p>
-                <p><b>No warranty.</b> The software is provided “as is”, without warranty of any kind.
-                AI-generated answers can be wrong — verify anything important against the cited sources
-                before acting on it.</p>
-                <p><b>Acceptable use.</b> Don’t upload confidential production data, personal data you
-                have no right to share, or unlawful content to the public demo — it is a shared,
-                periodically-reset environment with per-user rate limits. For real workloads, deploy
-                your own instance from the GitHub repository.</p>
-                <p><b>Source code.</b> The full source is available on{" "}
-                <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>; your use of the code is
-                governed by the license in that repository.</p>
+              <div className="land-contact-row">
+                <Github size={14} />
+                <span>Bugs & feature requests:</span>
+                <a className="btn sm" href={`${GITHUB_URL}/issues`} target="_blank" rel="noreferrer">GitHub Issues</a>
               </div>
-            )}
-
-            {legal === "contact" && (
-              <div className="land-modal-body">
-                <p>Questions, feedback, bug reports or collaboration — pick whichever is easiest:</p>
-                <div className="land-contact-row">
-                  <Mail size={14} />
-                  <span className="mono-email">{CONTACT_EMAIL}</span>
-                  <button className="btn sm" onClick={copyEmail}><Copy size={12} /> {copied ? "Copied!" : "Copy"}</button>
-                  <a className="btn sm" href={`mailto:${CONTACT_EMAIL}`}>Open mail app</a>
-                </div>
-                <div className="land-contact-row">
-                  <Github size={14} />
-                  <span>Bugs & feature requests:</span>
-                  <a className="btn sm" href={`${GITHUB_URL}/issues`} target="_blank" rel="noreferrer">GitHub Issues</a>
-                </div>
-                <p className="faint" style={{ fontSize: 11.5 }}>Built by Darshan Dalvi · B.E. Computer Engineering capstone.</p>
-              </div>
-            )}
+              <p className="faint" style={{ fontSize: 11.5 }}>Built by Darshan Dalvi · B.E. Computer Engineering capstone.</p>
+            </div>
           </div>
         </div>
       )}
