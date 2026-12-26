@@ -132,7 +132,7 @@ GOOD = json.dumps({"status": "ok", "database": "postgresql", "commit": "abc1234"
 
 @pytest_ci
 def test_render_yaml_uses_the_same_hours():
-    render = (ROOT / "render.yaml").read_text(encoding="utf-8")
+    render = (ROOT / "deploy" / "render" / "render.yaml").read_text(encoding="utf-8")
     assert re.search(r'KEEPALIVE_HOURS\s+value: "(.+)"', render)[1] == Settings.model_fields["KEEPALIVE_HOURS"].default
 
 

@@ -1,5 +1,5 @@
 # K-OS — single-container web build: React frontend + FastAPI backend + WS,
-# one process, one port. Used by render.yaml (Render.com), also works on
+# one process, one port. Runs the live site on Northflank; also works on Render,
 # Hugging Face Spaces, Railway, Fly.io, or any Docker host:
 #
 #   docker build -f Dockerfile.web -t k-os-web .
@@ -37,5 +37,4 @@ EXPOSE 8000
 # $PORT is injected by Render/Railway/HF; default 8000 locally.
 # --no-server-header: uvicorn writes its own Server header after our
 # middleware runs, so the version is only masked at this layer.
-# MOVED_TO=https://new.address turns this copy into a signpost (app/forward.py).
-CMD ["sh", "-c", "APP=app.main:app; [ -n \"$MOVED_TO\" ] && APP=app.forward:app; exec uvicorn $APP --host 0.0.0.0 --port ${PORT:-8000} --no-server-header"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-server-header"]

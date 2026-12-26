@@ -1,13 +1,9 @@
 """K-OS moved from Render to Northflank in December 2026.
 
-Three things that move got wrong or could have: a boot that took three minutes
-because it asked the database about one table at a time, a health report that no
-longer knew its own version, and an old address with a second full copy behind
-it.
+What that move got wrong, or could have: a boot that took three minutes because
+it asked the database about one table at a time, a health report that no longer
+knew its own version, and an old address with a second full copy behind it.
 """
-import asyncio
-import importlib
-
 import pytest
 
 from app.core import database, deployment
@@ -88,39 +84,14 @@ def test_the_short_address_leads_to_the_server():
     assert f'const HOME = "{deployment.SERVER.removeprefix("https://")}"' in worker.read_text(encoding="utf-8")
 
 
-def _get(path, query=b"", method="GET"):
-    from app import forward
+def test_the_old_address_only_forwards():
+    """A second copy of the app on the same database would send every reminder
+    twice, so what Render builds from the repo root must not be the app."""
+    from pathlib import Path
 
-    sent = []
-
-    async def send(m):
-        sent.append(m)
-
-    asyncio.run(forward.app({"type": "http", "method": method, "path": path, "raw_path": path.encode(),
-                             "query_string": query}, None, send))
-    return sent[0]["status"], dict(sent[0]["headers"]), sent[1]["body"]
-
-
-def test_the_old_address_forwards_everything_but_its_health_check(monkeypatch):
-    monkeypatch.setenv("MOVED_TO", "https://new.example/")
-    from app import forward
-    importlib.reload(forward)
-    status, headers, _ = _get("/api/hooks/abc", b"x=1&y=a%20b", "POST")
-    assert (status, headers[b"location"]) == (307, b"https://new.example/api/hooks/abc?x=1&y=a%20b")
-    # "//evil.example" must stay a path on our host, not become a host itself.
-    assert _get("//evil.example/x")[1][b"location"] == b"https://new.example/evil.example/x"
-    status, _, body = _get("/api/health")
-    assert status == 200 and b"moved" in body
-
-
-def test_the_signpost_does_not_start_the_app():
-    """No database, no scheduler: that is the point of it."""
-    import subprocess
-    import sys
-
-    out = subprocess.run([sys.executable, "-c",
-                          "import sys, app.forward; print([m for m in sys.modules if m.startswith(('app.', 'sqlalchemy', 'fastapi'))])"],
-                         capture_output=True, text=True, timeout=60)
-    assert out.stdout.strip() == "['app.forward']", out.stdout + out.stderr
-
-
+    path = Path(__file__).resolve().parents[2] / "render.yaml"
+    if not path.exists():
+        pytest.skip("not a full checkout")
+    text = "\n".join(line.split("#")[0] for line in path.read_text(encoding="utf-8").splitlines())
+    assert "runtime: static" in text and "docker" not in text and "DATABASE_URL" not in text
+    assert f"destination: {deployment.HOME}/*" in text

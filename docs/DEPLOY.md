@@ -8,8 +8,9 @@ one URL** — no CORS, no reverse proxy needed.
 https://app--k-os--bysjfqj4xb8r.code.run, with its data in Supabase. People use
 the short address **https://kos-ai.pages.dev**: a free Cloudflare Pages project
 that passes every request on (`deploy/cloudflare/_worker.js`). K-OS moved
-from Render on 26 December 2026; `render.yaml` now only makes the old
-`k-os.onrender.com` link forward there (`MOVED_TO`, `app/forward.py`).
+from Render on 26 December 2026; the `render.yaml` in the
+repo root now only forwards the old `k-os.onrender.com` link (a free static site,
+no app behind it).
 
 ## Path A — Northflank free Sandbox (what the live site uses)
 
@@ -22,8 +23,8 @@ London. Northflank says not to use it for production.
 2. **Build**: Dockerfile, location `/Dockerfile.web`.
 3. **Resources**: `nf-compute-20` (0.2 vCPU / 512 MB).
 4. **Networking**: port 8000, HTTP, public.
-5. **Runtime variables**: the ones in `render.yaml`, except `KEEPALIVE_*` and
-   `MOVED_TO`; `PUBLIC_URL` = the public address; and the secrets listed in
+5. **Runtime variables**: the ones in `deploy/render/render.yaml`, except
+   `KEEPALIVE_*`; `PUBLIC_URL` = the public address; and the secrets listed in
    Path B, step 4, plus a `SECRET_KEY` of 32+ random characters.
 6. **Health check**: readiness, HTTP, `/api/health`, port 8000 — so a deploy
    switches over only when the new version answers.
@@ -39,7 +40,7 @@ address it was installed from, so settle this before people install it.
 
 ## Path B — Render.com free tier
 
-Delete the `MOVED_TO` entry from `render.yaml` first, or it only forwards.
+Uses `deploy/render/render.yaml`; the one in the repo root only forwards.
 Prereqs: repo published on GitHub (GitHub Desktop → Publish repository).
 
 1. **Database (5 min)** — create a free Supabase project; copy the
@@ -50,8 +51,8 @@ Prereqs: repo published on GitHub (GitHub Desktop → Publish repository).
    (Skip it and the site runs on the deterministic extractive engine — still
    demoable, and Chat says so on every reply.)
 3. **Create the service** — https://render.com → sign in with GitHub →
-   **New → Blueprint** → select the repo → Render reads `render.yaml` →
-   **Apply**. First build takes ~5–8 min.
+   **New → Blueprint** → select the repo → set the Blueprint path to
+   `deploy/render/render.yaml` → **Apply**. First build takes ~5–8 min.
 4. **Paste the secrets** — service → **Environment**: `DATABASE_URL`,
    `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
    `PLATFORM_OWNER_EMAILS` (your email), and for email `BREVO_API_KEY` +
@@ -71,7 +72,7 @@ Render's free tier behaves like this:
   round-the-clock pinger (UptimeRobot, cron-job.org) on **any** free service in
   the same workspace. To be up 24/7, move the service to a paid instance and set
   `KEEPALIVE_HOURS=always`.
-- To change the hours, change `KEEPALIVE_HOURS` in `render.yaml` and the default
+- To change the hours, change `KEEPALIVE_HOURS` in `deploy/render/render.yaml` and the default
   in `config.py` (a test fails if they disagree), and set `AWAKE_HOURS` in
   `keepalive.yml` to match.
 - **Durable data.** Accounts and documents live in PostgreSQL, uploaded files

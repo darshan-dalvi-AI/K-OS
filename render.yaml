@@ -1,136 +1,23 @@
-# Render.com blueprint — deploys K-OS as one free web service.
-# Dashboard → New → Blueprint → pick this repo → Apply.
-# After the first deploy, set OPENAI_API_KEY (OpenRouter key from
-# https://openrouter.ai/keys) in the service's Environment tab for real
-# answers; without it the platform runs on the deterministic mock LLM
-# (still fully demoable). The default model is the paid Llama 3.3 70B id —
-# OpenRouter's ":free" variants were withdrawn from this account and every
-# answer silently degraded for months. Fallbacks below take over if it fails.
+# The old address, k-os.onrender.com, as a signpost.
 #
-# DATABASE: set DATABASE_URL to PostgreSQL (e.g. Supabase). Production refuses
-# to start on the default SQLite file, because on this platform that file is
-# wiped on every deploy — which once deleted every account without an error.
+# K-OS moved to Northflank on 26 December 2026 (docs/DEPLOY.md), but the old
+# link is printed in reports. Render's static sites are free, never sleep and
+# use none of the 750 instance hours, so this one holds the name and sends every
+# visitor on. There is deliberately no second copy of the app here: two on one
+# database would send every email twice.
 #
-# Free-plan note: the service sleeps after ~15 min idle (first request then
-# takes ~1 min); the keep-alive below holds it awake 08:00-24:00 IST only. SEED_ON_START=1 seeds the demo corpus into an EMPTY database
-# only; it never touches one that already has documents.
+# To run the whole app on Render instead: deploy/render/render.yaml.
 
 services:
   - type: web
     name: k-os
-    runtime: docker
-    plan: free
-    dockerfilePath: ./Dockerfile.web
-    healthCheckPath: /api/health
-    autoDeploy: true
-    envVars:
-      # K-OS moved to Northflank on 26 December 2026 (free and never asleep),
-      # so this service is only a signpost: the old link forwards to the new
-      # address and nothing else runs here. Two full copies on one database
-      # would send every reminder twice and use up its connections.
-      # Delete this entry to run the whole app on Render again.
-      - key: MOVED_TO
-        value: https://kos-ai.pages.dev
-      - key: SECRET_KEY
-        generateValue: true
-      # Durable storage. All three are secrets: paste them in the dashboard.
-      # Missing DATABASE_URL is what wiped every account in August 2026.
-      - key: DATABASE_URL
-        sync: false            # postgresql://… (Supabase session pooler)
-      - key: SUPABASE_URL
-        sync: false            # https://<ref>.supabase.co — uploaded files
-      - key: SUPABASE_SERVICE_KEY
-        sync: false            # service_role key — server-side only
-      - key: SEED_ON_START
-        value: "1"
-      - key: RATE_LIMIT_ENABLED
-        value: "1"
-      - key: LLM_PROVIDER
-        value: auto            # auto → uses OPENAI_API_KEY when set, mock otherwise
-      # OpenRouter: ONE key for GPT, Claude, Gemini, DeepSeek, Qwen, Llama, Phi.
-      # Switch models live in Settings → AI Model. Free key: https://openrouter.ai/keys
-      - key: OPENAI_BASE_URL
-        value: https://openrouter.ai/api/v1
-      - key: OPENAI_MODEL
-        value: meta-llama/llama-3.3-70b-instruct
-      # Tried in order if the model above is refused. Verified answering on
-      # this key, Dec 2026. The Model Arena (platform owner only) tests others.
-      - key: OPENAI_FALLBACK_MODELS
-        value: openai/gpt-4o-mini,deepseek/deepseek-chat,qwen/qwen-2.5-72b-instruct
-      - key: TEMPERATURE
-        value: "0.3"
-      - key: OPENAI_API_KEY
-        sync: false            # paste your OpenRouter key in the dashboard (never committed)
-      # Platform owner(s) — comma-separated emails that unlock Admin →
-      # Workspaces (list / suspend / delete ANY company workspace) and the
-      # deployment-wide AI model controls. Workspace admins cannot reach
-      # either. Leave blank to disable both entirely.
-      - key: PLATFORM_OWNER_EMAILS
-        sync: false
-      # Enables fail-closed checks: refuses to boot with the default
-      # SECRET_KEY or a SQLite database, and hides the API docs.
-      - key: ENVIRONMENT
-        value: production
-      # Keep-alive. Render's free tier suspends a service after ~15 minutes
-      # with no inbound traffic, and waking it takes 30-50s. The app requests
-      # its own PUBLIC url on a timer, which counts as inbound traffic, so it
-      # stays up during KEEPALIVE_HOURS. Must be the external address — a
-      # localhost url never reaches Render's router and the app refuses one.
-      # NOTE: this only keeps a running service running. Pair it with an
-      # external uptime pinger, which can also wake one that has stopped.
-      # Leave this unset and the app reads RENDER_EXTERNAL_URL, which the
-      # platform sets to whatever this service's public address actually is.
-      # Naming it here is how it went wrong: the value said eaios.onrender.com
-      # long after the service became k-os and the old one was suspended, so
-      # every ping for hours went to a dead host while this one idled out on
-      # schedule. Set it only to override, and it is checked against the real
-      # hostname at runtime.
-      - key: KEEPALIVE_URL
-        value: ""
-      - key: KEEPALIVE_INTERVAL_MINUTES
-        value: "10"
-      # Free hours are a shared budget: 750 a month for the WHOLE workspace,
-      # then Render suspends every free service in it until the 1st. Awake 24/7,
-      # this service alone needs 744 — which is how it was suspended on
-      # 24 December 2026, next to a second always-on service. 16 hours a day is
-      # about 496. Keep AWAKE_HOURS in .github/workflows/keepalive.yml the same.
-      - key: KEEPALIVE_HOURS
-        value: "08:00-24:00"
-      - key: KEEPALIVE_TIMEZONE
-        value: Asia/Kolkata
-      # Public demo sandbox. Anyone can reach this deployment, so a visitor
-      # who clicks "Try the live demo" — or signs in with the credentials
-      # printed on the sign-in screen — gets a PRIVATE throwaway workspace
-      # instead of a shared one. Everything in it is real; the whole tenant is
-      # deleted when it expires, so nothing a stranger uploads survives.
-      # Leave this unset (off) on a self-hosted install.
-      - key: DEMO_SANDBOX
-        value: "1"
-      - key: DEMO_TTL_MINUTES
-        value: "120"
-      # Plan every new workspace starts on. Leave as "free" for the SaaS
-      # experience (limits enforced, upgrade prompts shown). A self-hosted
-      # deployment with no billing relationship sets this to "business" and
-      # the limits stop applying entirely.
-      - key: DEFAULT_PLAN
-        value: free
-      # ── Email (verification + password reset) ─────────────────────────
-      # Set ONE provider key plus MAIL_FROM and two things switch on: new
-      # signups must prove their address, and "Forgot password?" emails a
-      # code. With none set, both stay off and admins issue reset codes.
-      # The FREE plan blocks SMTP ports, so use an HTTPS provider:
-      #   BREVO_API_KEY  — no domain needed: verify one sender (your Gmail)
-      #                    in Brevo → Senders. 300 emails/day free.
-      #   RESEND_API_KEY — best if you own a domain (verify it in Resend).
-      # Then Admin → Settings → "Send test email" confirms delivery.
-      - key: BREVO_API_KEY
-        sync: false            # paste in the dashboard; never committed
-      - key: RESEND_API_KEY
-        sync: false            # paste in the dashboard; never committed
-      - key: MAIL_FROM
-        sync: false            # the verified sender, e.g. "K-OS <you@gmail.com>"
-      # Sign in with Google — verifies the address without any email at all.
-      # Create an OAuth client at https://console.cloud.google.com/apis/credentials
-      # and add https://k-os.onrender.com as an authorised JavaScript origin.
-      - key: GOOGLE_CLIENT_ID
-        sync: false
+    runtime: static
+    buildCommand: echo "nothing to build"
+    staticPublishPath: ./deploy/forward
+    buildFilter:
+      paths:
+        - deploy/forward/**
+    routes:
+      - type: redirect
+        source: /*
+        destination: https://kos-ai.pages.dev/*

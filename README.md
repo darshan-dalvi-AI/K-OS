@@ -61,8 +61,8 @@ docker compose --profile local-llm up          # + Ollama for local Llama 3
 
 The live site runs on Northflank's free plan (steps in `docs/DEPLOY.md`).
 
-Or use Render: one-container build (`Dockerfile.web`) + blueprint (`render.yaml`, after
-deleting its `MOVED_TO` entry):
+Or use Render: one-container build (`Dockerfile.web`) + blueprint
+(`deploy/render/render.yaml`):
 push to GitHub → render.com → New → Blueprint → Apply, then paste these in the
 service's Environment tab (never commit them):
 
