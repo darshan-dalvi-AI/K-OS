@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
     DATABASE_URL: str = "sqlite:///./eaios.db"
+    # Which DATABASE_URL_<SET>, SUPABASE_URL_<SET>, SUPABASE_SERVICE_KEY_<SET> to
+    # use instead, once services/move.py has copied everything there. "" = none.
+    DATABASE_SET: str = ""
     # Production refuses SQLite unless this is set — see verify_production_secrets.
     ALLOW_SQLITE_IN_PRODUCTION: bool = False
     QDRANT_URL: str = ""            # empty → in-memory vector store
@@ -255,7 +258,12 @@ def verify_production_secrets(s: "Settings") -> list[str]:
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    chosen = Settings()
+    if chosen.DATABASE_SET.strip():
+        from app.services.move import choose
+
+        choose(chosen)
+    return chosen
 
 
 settings = get_settings()

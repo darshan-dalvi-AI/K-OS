@@ -104,6 +104,19 @@ DATABASE_URL=postgresql+psycopg://…new-db… python -m app.services.backup res
 ```
 It refuses to run against a database that already has users.
 
+### Moving to another Supabase project
+Keep the database in the same part of the world as the server: a chat answer
+needs about sixty round trips, so 170 ms each way was ten seconds of waiting.
+
+1. Create the new project (Supabase → New project → region near the server).
+2. Next to the existing settings add `DATABASE_URL_US` (the *session pooler*
+   string), `SUPABASE_URL_US`, `SUPABASE_SERVICE_KEY_US` and `DATABASE_SET=us`.
+   The site keeps using the old database until a finished copy exists.
+3. In the server's shell: `python -m app.services.move check`, then `rehearse`
+   (copies and compares; nothing changes for users), then `finish` (the old
+   database becomes read-only, everything is copied and compared by checksum).
+4. Restart the service. `… move undo` and a restart go back.
+
 ### Custom domain (optional)
 Service → Settings → Custom Domains → add `k-os.yourdomain.com`, create the
 CNAME it shows, TLS is automatic.
