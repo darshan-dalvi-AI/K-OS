@@ -17,7 +17,7 @@ from app.schemas import Citation
 
 log = logging.getLogger("eaios.research")
 
-UA = {"User-Agent": "K-OS research agent/1.0 (https://app--k-os--bysjfqj4xb8r.code.run; enterprise knowledge OS)"}
+UA = {"User-Agent": "K-OS research agent/1.0 (https://kos-ai.pages.dev; enterprise knowledge OS)"}
 TIMEOUT = 10
 
 

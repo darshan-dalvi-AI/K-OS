@@ -8,7 +8,7 @@ Boot screen → login → desktop with a taskbar, draggable windows, and a Ctrl+
 
 > Final-year B.E. Computer Engineering capstone · React + TypeScript + FastAPI + Qdrant + PostgreSQL · runs fully offline with zero API keys
 >
-> **Live:** [app--k-os--bysjfqj4xb8r.code.run](https://app--k-os--bysjfqj4xb8r.code.run) — click **Try the live demo** for a private throwaway workspace, or create your own company workspace.
+> **Live:** [kos-ai.pages.dev](https://kos-ai.pages.dev) — click **Try the live demo** for a private throwaway workspace, or create your own company workspace.
 
 ---
 
@@ -125,7 +125,7 @@ backend/app/
                · backup (daily snapshot + restore CLI) · keepalive
   llm/         provider abstraction (mock/ollama/openai/anthropic)
   seed.py      demo users + documents through the real pipeline
-backend/tests/ 660 tests — auth · RBAC · JWT · tenancy isolation · realtime privacy · chunking · SQL guardrails
+backend/tests/ 662 tests — auth · RBAC · JWT · tenancy isolation · realtime privacy · chunking · SQL guardrails
                · graph engine · KG · workflows · WS · concurrent editing · code-runner sandbox
                · password recovery · backups (restore round-trip) · model fallback · search at scale
 frontend/src/
@@ -232,7 +232,7 @@ docs/          architecture · API reference · roadmap · demo script · deploy
 ## Testing
 
 ```bash
-cd backend && pytest -q                       # 660 tests
+cd backend && pytest -q                       # 662 tests
 cd backend && pytest -q -n 4 --dist loadfile  # ~4x faster (pytest-xdist)
 ```
 

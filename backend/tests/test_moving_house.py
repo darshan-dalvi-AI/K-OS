@@ -71,6 +71,23 @@ def test_the_public_address(bare):
     assert deployment.public_url() == "https://kos.example.com"
 
 
+def test_the_live_site_goes_by_its_short_name(bare):
+    """Northflank reports the long address; nobody should be sent there."""
+    bare.setenv("NF_HOSTS", deployment.SERVER.removeprefix("https://"))
+    assert deployment.public_url() == deployment.HOME
+    bare.setenv("PUBLIC_URL", deployment.SERVER + "/")
+    assert deployment.public_url() == deployment.HOME
+
+
+def test_the_short_address_leads_to_the_server():
+    from pathlib import Path
+
+    worker = Path(__file__).resolve().parents[2] / "deploy" / "cloudflare" / "_worker.js"
+    if not worker.exists():
+        pytest.skip("not a full checkout")
+    assert f'const HOME = "{deployment.SERVER.removeprefix("https://")}"' in worker.read_text(encoding="utf-8")
+
+
 def _get(path, query=b"", method="GET"):
     from app import forward
 

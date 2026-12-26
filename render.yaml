@@ -30,7 +30,7 @@ services:
       # would send every reminder twice and use up its connections.
       # Delete this entry to run the whole app on Render again.
       - key: MOVED_TO
-        value: https://app--k-os--bysjfqj4xb8r.code.run
+        value: https://kos-ai.pages.dev
       - key: SECRET_KEY
         generateValue: true
       # Durable storage. All three are secrets: paste them in the dashboard.

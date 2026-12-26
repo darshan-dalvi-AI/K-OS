@@ -5,7 +5,9 @@ shell, FastAPI API, and WebSocket all served from **one process, one port,
 one URL** — no CORS, no reverse proxy needed.
 
 **The live site runs on Northflank** (Path A) at
-https://app--k-os--bysjfqj4xb8r.code.run, with its data in Supabase. It moved
+https://app--k-os--bysjfqj4xb8r.code.run, with its data in Supabase. People use
+the short address **https://kos-ai.pages.dev**: a free Cloudflare Pages project
+that passes every request on (`deploy/cloudflare/_worker.js`). K-OS moved
 from Render on 26 December 2026; `render.yaml` now only makes the old
 `k-os.onrender.com` link forward there (`MOVED_TO`, `app/forward.py`).
 
@@ -27,6 +29,13 @@ London. Northflank says not to use it for production.
    switches over only when the new version answers.
 
 Every push to `main` builds and deploys by itself.
+
+**A short address (optional).** Cloudflare → Workers & Pages → Create → Pages →
+*Drag and drop your files* → pick the project name (it becomes
+`<name>.pages.dev`) → upload a zip holding only `_worker.js`, with `HOME` set to
+the service's own address. Then set `PUBLIC_URL` to the short one, so emails link
+to it (for the live site, `app/core/deployment.py` does this). Free up to 100,000 requests a day. An installed phone app belongs to the
+address it was installed from, so settle this before people install it.
 
 ## Path B — Render.com free tier
 

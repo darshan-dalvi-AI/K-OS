@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      URL: https://app--k-os--bysjfqj4xb8r.code.run/api/health
+      URL: https://kos-ai.pages.dev/api/health
       AWAKE_HOURS: always
       AWAKE_TZ: Asia/Kolkata
       GH_TOKEN: ${{ github.token }}

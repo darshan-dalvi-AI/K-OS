@@ -3,7 +3,7 @@ name: Verify deploy went live
 # Every deploy from August to December crashed on boot, Render kept serving
 # the old build, and nobody found out for months — including while a security
 # fix sat undeployed. This job closes that gap: after each push to main it
-# waits for https://app--k-os--bysjfqj4xb8r.code.run/api/health to report the commit that was
+# waits for https://kos-ai.pages.dev/api/health to report the commit that was
 # just pushed. If it never does, the job FAILS, and GitHub emails whoever
 # pushed. No accounts or secrets needed.
 
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      URL: https://app--k-os--bysjfqj4xb8r.code.run/api/health
+      URL: https://kos-ai.pages.dev/api/health
     steps:
       - name: Wait for the new build to answer
         run: |
