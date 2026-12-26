@@ -3,6 +3,7 @@
    backoff and keeps proxies alive with a ping every 25s. */
 import { useOS } from "../store";
 import type { FeedEvent, PresenceUser } from "../types";
+import { onReturn, shouldRest, watchActivity } from "./rest";
 
 let socket: WebSocket | null = null;
 let pingTimer: number | null = null;
@@ -19,6 +20,8 @@ let wantOpen = false;
 let refusedInARow = 0;
 const MAX_REFUSALS = 6;
 let resumeArmed = false;
+/* Set while this tab has hung up so the host can sleep; calls the wait off. */
+let cancelReturn: (() => void) | null = null;
 
 type WsEvent =
   | { type: "presence"; users: PresenceUser[] }
@@ -30,7 +33,7 @@ type WsEvent =
   | { type: "workflow.approval"; workflow: string; run_id: string; message: string }
   | { type: "security.pii"; source: string; entities: string[]; user_id?: string }
   | { type: "typing"; user: string }
-  | { type: "pong" };
+  | { type: "pong"; quiet?: boolean };
 
 const chatListeners = new Set<(convId: string) => void>();
 export function onChatMessage(fn: (convId: string) => void): () => void {
@@ -106,6 +109,10 @@ function handleMessage(raw: string) {
     rtcListeners.forEach((fn) => fn(rtc));
     return;
   }
+  if (ev.type === "pong") {
+    if (shouldRest(!!ev.quiet)) restUntilReturn();
+    return;
+  }
   if (ev.type === "presence") {
     os.setOnline(ev.users);
     return;
@@ -120,10 +127,24 @@ function handleMessage(raw: string) {
   if (item) os.pushFeed(item);
 }
 
+/* Nobody is here and the server wants to sleep: hang up, and pick up again
+   when someone touches the tab. */
+function restUntilReturn(): void {
+  if (cancelReturn) return;
+  wantOpen = false;
+  cancelReturn = onReturn(() => {
+    cancelReturn = null;
+    wantOpen = true;     // if the old socket is still closing, its onclose reconnects
+    connectRealtime();
+  });
+  socket?.close();
+}
+
 export function connectRealtime(): void {
   const { live, token } = useOS.getState();
   if (!live || !token || socket) return;
   wantOpen = true;
+  watchActivity();
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${proto}://${window.location.host}/api/ws?token=${encodeURIComponent(token)}`);
   socket = ws;
@@ -174,6 +195,8 @@ export function connectRealtime(): void {
 
 export function disconnectRealtime(): void {
   wantOpen = false;
+  cancelReturn?.();
+  cancelReturn = null;
   refusedInARow = 0;   // a fresh sign-in starts with a clean slate
   if (retryTimer) window.clearTimeout(retryTimer);
   retryTimer = null;

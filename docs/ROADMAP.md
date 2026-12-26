@@ -102,7 +102,7 @@ Verified: **65/65 pytest** (+6 batch-6 tests: tasks CRUD/RBAC, meeting→tasks, 
 - **HR role** — fourth RBAC role for people operations: hire/manage line staff (managers/employees) via a scoped "HR console" (Users + Access tabs only); can't touch model keys, admin/HR accounts, or grant admin. Enforced by `require_admin_or_hr` + assignment guardrails. Seeded demo user `hr@eaios.dev`.
 - **Installable app (PWA)** — "Download app" (landing) / "Install as app" (login) buttons trigger the native install prompt via `beforeinstallprompt`; standalone install on Windows/Mac/Android with 192/512 PNG icons + maskable; iOS gets add-to-home-screen instructions. Offline shell via the v3 service worker.
 - **Confidential Computing (TEE) design** — `docs/CONFIDENTIAL_COMPUTING.md`: threat model + AMD SEV-SNP attestation architecture, incl. the LLM-boundary insight.
-- **Keep-alive** — GitHub Actions cron pings `/api/health` every ~10 min so the free Render instance never cold-starts.
+- **Keep-alive** — GitHub Actions cron pings `/api/health` every ~10 min so the free Render instance never cold-starts. *(Since 26 Dec 2026: 08:00–24:00 IST only, to stay inside Render's 750 free hours — see DEPLOY.md.)*
 - **Polish** — video self-view shows the true (un-mirrored) camera; login role ordering admin → HR → manager → employee; global error boundary self-heals; connector errors surface cleanly.
 - Verified: **73/73 backend pytest**, tsc clean, both builds, headless A–Z (18 apps + PWA + roles + mirror) all green; live-site integration incl. Supabase read/write and file-in-storage confirmed.
 

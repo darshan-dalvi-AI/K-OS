@@ -32,6 +32,12 @@ jobs:
           echo "Waiting for $URL to report commit $want"
           for i in $(seq 1 50); do           # ~25 minutes: free-tier builds are slow
             body=$(curl -s --max-time 30 "$URL" || true)
+            if echo "$body" | grep -qi "service has been suspended"; then
+              # Not this push's fault, and Render has already emailed about it.
+              # keepalive.yml reports it if the old code is still live afterwards.
+              echo "::warning::Render has suspended the site (free hours used up). This commit deploys once it is back."
+              exit 0
+            fi
             got=$(echo "$body" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("commit",""))' 2>/dev/null || true)
             echo "attempt $i: live commit '${got:-?}'"
             if [ "$got" = "$want" ]; then

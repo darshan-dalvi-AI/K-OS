@@ -29,8 +29,19 @@ Prereqs: repo published on GitHub (GitHub Desktop → Publish repository).
    https://k-os.onrender.com.
 
 Free-tier behaviour (say this in the viva — it is deliberate):
-- **No sleeping.** Free services idle out after ~15 min; K-OS pings its own
-  public URL every 10 min, and a GitHub Action pings it too, so it stays up.
+- **Awake 08:00–24:00 IST, resting at night.** Free services idle out after
+  ~15 min; in those hours K-OS pings its own public URL every 10 min, and a
+  GitHub Action pings it too. At night the first visitor waits about a minute.
+- **Why not 24/7: 750 free hours a month, shared by the whole workspace.** When
+  they run out Render suspends *every* free service until the 1st. One service
+  awake around the clock uses 744; 16 hours a day uses about 496. On
+  24 December 2026 two always-on services did exactly that. So: no
+  round-the-clock pinger (UptimeRobot, cron-job.org) on **any** free service in
+  the same workspace. To be up 24/7, move the service to a paid instance and set
+  `KEEPALIVE_HOURS=always`.
+- To change the hours, change `KEEPALIVE_HOURS` (`render.yaml` and the default in
+  `config.py`) and `AWAKE_HOURS` + the cron lines in `keepalive.yml` together; a
+  test fails if they disagree.
 - **Durable data.** Accounts and documents live in PostgreSQL, uploaded files
   and daily backups in private Supabase Storage — a redeploy loses nothing.
 - **Slow CPU.** 0.1 CPU makes logins take ~3 s (PBKDF2 at 600k rounds);
@@ -43,8 +54,10 @@ Free-tier behaviour (say this in the viva — it is deliberate):
 - `verify-deploy.yml` waits after every push for `/api/health` to report the
   pushed commit, and **fails** (GitHub emails the pusher) if it never does —
   the check that would have caught months of deploys silently crashing on boot.
-- `keepalive.yml` runs every 10 min and **fails** if the site is down or off
-  PostgreSQL (GitHub emails you), warning on a degraded model or failed backup.
+- `keepalive.yml` runs about every 10 min, 08:00–24:00 IST, and **fails** if the
+  site is down, off PostgreSQL or still on old code an hour after a push. GitHub
+  emails you, at most once per 12 h. A degraded model, a failed backup or a
+  Render suspension (Render emails about that itself) is only a warning.
 
 ### Backups and restore
 Every 24 h the app writes a gzipped snapshot of every table to the private

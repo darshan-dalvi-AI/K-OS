@@ -122,7 +122,7 @@ backend/app/
                · backup (daily snapshot + restore CLI) · keepalive
   llm/         provider abstraction (mock/ollama/openai/anthropic)
   seed.py      demo users + documents through the real pipeline
-backend/tests/ 622 tests — auth · RBAC · JWT · tenancy isolation · realtime privacy · chunking · SQL guardrails
+backend/tests/ 648 tests — auth · RBAC · JWT · tenancy isolation · realtime privacy · chunking · SQL guardrails
                · graph engine · KG · workflows · WS · concurrent editing · code-runner sandbox
                · password recovery · backups (restore round-trip) · model fallback · search at scale
 frontend/src/
@@ -134,7 +134,7 @@ frontend/src/
   lib/         api client (live/demo fallback) · ws realtime client · runCode (sandbox client)
                · mock data layer
 docs/          architecture · API reference · roadmap · demo script · deploy · viva kit
-.github/       ci.yml (tests + images) · verify-deploy.yml (did the push go live?) · keepalive.yml (uptime alert)
+.github/       ci.yml (tests + images) · verify-deploy.yml (did the push go live?) · keepalive.yml (uptime alert, 08:00-24:00 IST)
 ```
 
 ## Feature checklist (spec coverage)
@@ -229,7 +229,7 @@ docs/          architecture · API reference · roadmap · demo script · deploy
 ## Testing
 
 ```bash
-cd backend && pytest -q                       # 622 tests
+cd backend && pytest -q                       # 648 tests
 cd backend && pytest -q -n 4 --dist loadfile  # ~4x faster (pytest-xdist)
 ```
 

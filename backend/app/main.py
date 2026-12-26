@@ -176,7 +176,8 @@ async def _schedule_loop() -> None:
 
 
 async def _keepalive_loop() -> None:
-    """Request our own public URL on a timer so a free host never idles out.
+    """Request our own public URL on a timer so a free host does not idle out
+    during KEEPALIVE_HOURS. Outside them it is left to sleep — see keepalive.py.
 
     Deliberately its own task rather than another job inside the scheduler
     tick: the two solve unrelated problems, and turning workflow scheduling off
@@ -189,7 +190,8 @@ async def _keepalive_loop() -> None:
         try:
             # In a worker thread: a hanging network call must not block the
             # event loop that is answering real requests.
-            await asyncio.to_thread(keepalive.ping_once)
+            if keepalive.within_active_hours():
+                await asyncio.to_thread(keepalive.ping_once)
             # Free database tiers (Supabase) pause a project after days with no
             # activity. The scheduler normally provides it, but it can be
             # switched off — this keeps the database awake either way.
@@ -253,8 +255,9 @@ async def lifespan(app: FastAPI):
     from app.core.events import hub as _hub
     await _hub.start_redis()
     if alive:
-        log.info("keep-alive ON — pinging %s every %d min",
-                 keepalive.target_url(), settings.KEEPALIVE_INTERVAL_MINUTES)
+        log.info("keep-alive ON — pinging %s every %d min, %s %s (about %d instance hours a month)",
+                 keepalive.target_url(), settings.KEEPALIVE_INTERVAL_MINUTES,
+                 settings.KEEPALIVE_HOURS, settings.KEEPALIVE_TIMEZONE, keepalive.hours_per_month())
 
     log.info("K-OS %s serving — llm=%s scheduler=%s (warm-up in background)",
              settings.VERSION, settings.LLM_PROVIDER, "on" if task else "off")

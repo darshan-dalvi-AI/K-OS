@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { apiMeeting } from "../lib/api";
 import { onRtc, sendRtc, type RtcEvent } from "../lib/ws";
+import { setCallActive } from "../lib/rest";
 import { useOS } from "../store";
 
 type Stage = "idle" | "calling" | "live" | "ended";
@@ -287,6 +288,10 @@ export default function VideoApp() {
   const incoming = !!ring && stage !== "live" && stage !== "calling";
 
   useEffect(() => { effectRef.current = effect; }, [effect]);
+  useEffect(() => {
+    setCallActive(stage === "calling" || stage === "live");
+    return () => setCallActive(false);
+  }, [stage]);
   useEffect(() => {
     void startMedia();
     return () => {

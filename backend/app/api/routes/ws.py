@@ -13,6 +13,7 @@ from app.core.database import SessionLocal
 from app.core.events import hub
 from app.core.security import decode_token
 from app.models import User
+from app.services import keepalive
 
 log = logging.getLogger("eaios.ws")
 
@@ -124,7 +125,10 @@ async def websocket_endpoint(ws: WebSocket, token: str = Query(default="")):
             # fanned out; rtc.* is point-to-point WebRTC signaling relay.
             raw = await ws.receive_text()
             if raw == "ping":
-                await ws.send_text('{"type":"pong"}')
+                # "quiet": this host is trying to sleep. An unattended tab
+                # answers by hanging up, or its pings would keep it awake.
+                await ws.send_text('{"type":"pong","quiet":true}' if keepalive.resting()
+                                   else '{"type":"pong"}')
                 continue
             if not raw.startswith("{") or len(raw) > 65_536:
                 continue

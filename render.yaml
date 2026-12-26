@@ -12,7 +12,7 @@
 # wiped on every deploy — which once deleted every account without an error.
 #
 # Free-plan note: the service sleeps after ~15 min idle (first request then
-# takes ~1 min). SEED_ON_START=1 seeds the demo corpus into an EMPTY database
+# takes ~1 min); the keep-alive below holds it awake 08:00-24:00 IST only. SEED_ON_START=1 seeds the demo corpus into an EMPTY database
 # only; it never touches one that already has documents.
 
 services:
@@ -67,8 +67,8 @@ services:
       # Keep-alive. Render's free tier suspends a service after ~15 minutes
       # with no inbound traffic, and waking it takes 30-50s. The app requests
       # its own PUBLIC url on a timer, which counts as inbound traffic, so it
-      # never idles out. Must be the external address — a localhost url never
-      # reaches Render's router and the app refuses one.
+      # stays up during KEEPALIVE_HOURS. Must be the external address — a
+      # localhost url never reaches Render's router and the app refuses one.
       # NOTE: this only keeps a running service running. Pair it with an
       # external uptime pinger, which can also wake one that has stopped.
       # Leave this unset and the app reads RENDER_EXTERNAL_URL, which the
@@ -82,6 +82,15 @@ services:
         value: ""
       - key: KEEPALIVE_INTERVAL_MINUTES
         value: "10"
+      # Free hours are a shared budget: 750 a month for the WHOLE workspace,
+      # then Render suspends every free service in it until the 1st. Awake 24/7,
+      # this service alone needs 744 — which is how it was suspended on
+      # 24 December 2026, next to a second always-on service. 16 hours a day is
+      # about 496. Keep AWAKE_HOURS in .github/workflows/keepalive.yml the same.
+      - key: KEEPALIVE_HOURS
+        value: "08:00-24:00"
+      - key: KEEPALIVE_TIMEZONE
+        value: Asia/Kolkata
       # Public demo sandbox. Anyone can reach this deployment, so a visitor
       # who clicks "Try the live demo" — or signs in with the credentials
       # printed on the sign-in screen — gets a PRIVATE throwaway workspace

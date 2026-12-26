@@ -115,6 +115,13 @@ class Settings(BaseSettings):
     # and so does nothing (services/keepalive.py refuses one).
     KEEPALIVE_URL: str = ""
     KEEPALIVE_INTERVAL_MINUTES: int = 10   # free hosts idle out around 15
+    # The hours it stays awake, local time. NOT around the clock: Render's free
+    # plan gives a whole workspace 750 instance hours a month and suspends every
+    # free service in it once they are gone. One service awake 24/7 uses 744.
+    # Keep in step with AWAKE_HOURS in .github/workflows/keepalive.yml.
+    # "always" = no rest, for a host that does not count hours.
+    KEEPALIVE_HOURS: str = "08:00-24:00"
+    KEEPALIVE_TIMEZONE: str = "Asia/Kolkata"
 
     # Compliance: auto-purge conversations older than N days (0 = keep forever)
     RETENTION_DAYS: int = 0

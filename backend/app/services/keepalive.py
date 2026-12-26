@@ -20,10 +20,19 @@ Two things this deliberately is not:
   the belt to this pair of braces, and the two are complementary rather than
   alternatives.
 
+**It rests at night.** This used to run around the clock, and in December 2026
+that took the site down for a week: the free plan gives a workspace 750
+instance hours a month, shared by every free service in it, and suspends them
+all when the hours run out. One service that never sleeps uses 744 of them. So
+the ping only runs inside ``KEEPALIVE_HOURS``; outside it the service is allowed
+to doze off, and the first visitor waits about a minute for it to wake.
+
 Off unless ``KEEPALIVE_URL`` is set, so local development and self-hosted
 installs never make surprise outbound requests.
 """
 import logging
+import re
+from datetime import datetime, timezone
 
 from app.core.config import settings
 
@@ -79,6 +88,61 @@ def target_url() -> str:
     return f"{own}/api/health" if own else ""
 
 
+def _window() -> tuple[int, int] | None:
+    """KEEPALIVE_HOURS as (start, end) minutes after midnight.
+
+    None means "no rest" (``always``). Raises ValueError when unreadable.
+    """
+    raw = settings.KEEPALIVE_HOURS.strip().lower()
+    if raw in ("always", "24/7"):
+        return None
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})", raw)
+    if not m:
+        raise ValueError(raw)
+    h1, m1, h2, m2 = map(int, m.groups())
+    start, end = h1 * 60 + m1, h2 * 60 + m2
+    if m1 > 59 or m2 > 59 or start >= 1440 or end > 1440 or start == end:
+        raise ValueError(raw)
+    return start, end
+
+
+def hours_per_month() -> float:
+    """Instance hours the window costs in a 31-day month."""
+    window = _window()
+    if window is None:
+        return 24 * 31.0
+    start, end = window
+    return ((end - start) % 1440 or 1440) / 60 * 31
+
+
+def within_active_hours(now: datetime | None = None) -> bool:
+    """Is this a time of day the service should be held awake?"""
+    window = _window()
+    if window is None:
+        return True
+    from zoneinfo import ZoneInfo
+
+    local = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(settings.KEEPALIVE_TIMEZONE))
+    minute = local.hour * 60 + local.minute
+    start, end = window
+    if start < end:
+        return start <= minute < end
+    return minute >= start or minute < end      # a window that crosses midnight
+
+
+def resting() -> bool:
+    """True when this host is trying to fall asleep.
+
+    Open tabs hold it awake too — a WebSocket ping is inbound traffic — so the
+    socket passes this on and unattended tabs let go until someone returns.
+    Always False where the keep-alive is off: such a host has no hours to save.
+    """
+    try:
+        return not within_active_hours() and enabled()
+    except Exception:  # noqa: BLE001 — a bad setting must not break the socket
+        return False
+
+
 def configuration_problem() -> str:
     """Why the keep-alive will not run, in words. Empty when it is fine."""
     url = target_url()
@@ -92,6 +156,13 @@ def configuration_problem() -> str:
     if settings.KEEPALIVE_INTERVAL_MINUTES >= 15:
         return (f"KEEPALIVE_INTERVAL_MINUTES is {settings.KEEPALIVE_INTERVAL_MINUTES}; "
                 "free hosts idle out at about 15 minutes, so use something below that")
+    try:
+        within_active_hours()
+    except ValueError:
+        return (f"KEEPALIVE_HOURS is {settings.KEEPALIVE_HOURS!r}; write it like "
+                "08:00-24:00, or 'always'")
+    except Exception:  # noqa: BLE001 — ZoneInfoNotFoundError and friends
+        return f"KEEPALIVE_TIMEZONE {settings.KEEPALIVE_TIMEZONE!r} is not a known time zone"
     return ""
 
 

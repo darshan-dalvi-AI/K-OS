@@ -1,58 +1,47 @@
 name: Keep-alive + uptime alert
 
-# Two jobs in one ping, every ~10 minutes:
+# Two jobs in one ping, about every 10 minutes from 08:00 to midnight IST:
 #
 # 1. Keep-alive. Render's free tier spins a service down after ~15 min with no
 #    inbound traffic. The app also pings itself; this is the external belt to
 #    that pair of braces, and the only thing that can WAKE a sleeping service.
 #
-# 2. Uptime alert. If the site does not answer 200 after three tries, or is
-#    answering from something other than PostgreSQL, this run FAILS — and
-#    GitHub emails the person who last edited this file. That is the alert.
-#    (An AI-provider hiccup only adds a warning: it is usually transient and
-#    the app already falls back to extractive answers.)
+# 2. Uptime alert. If the site is down, on the wrong database or running old
+#    code, this run FAILS and GitHub emails the person who last edited this
+#    file — at most once every 12 hours, however long it lasts.
+#
+# Not at night, on purpose: Render gives the whole workspace 750 free hours a
+# month and suspends every free service in it when they run out. That happened
+# on 24 December 2026 with two services held awake around the clock. AWAKE_HOURS
+# must match KEEPALIVE_HOURS in the app (a test checks); the cron lines below
+# are the same window in UTC.
 #
 # Note: GitHub pauses scheduled workflows in a repository with no commits for
 # 60 days. If that happens, re-enable it under Actions → this workflow.
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may drift a few minutes)
-  workflow_dispatch: {}        # allow manual "Run workflow" from the Actions tab
+    - cron: "30-59/10 2 * * *"     # 08:00–08:30 IST
+    - cron: "*/10 3-17 * * *"      # 08:30–23:30 IST
+    - cron: "0-29/10 18 * * *"     # 23:30–24:00 IST
+  workflow_dispatch: {}            # "Run workflow" in the Actions tab checks at any hour
 
 permissions:
   contents: read
+  actions: read                    # to see whether this outage was already reported
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     env:
       URL: https://k-os.onrender.com/api/health
+      AWAKE_HOURS: "08:00-24:00"
+      AWAKE_TZ: Asia/Kolkata
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: Ping and check health
-        run: |
-          for i in 1 2 3; do
-            code=$(curl -s -o /tmp/h.json -w "%{http_code}" --max-time 60 "$URL" || echo "000")
-            echo "attempt $i → HTTP $code"
-            if [ "$code" = "200" ]; then
-              python3 - <<'PY'
-          import json, sys
-          h = json.load(open("/tmp/h.json"))
-          print(json.dumps(h, indent=2))
-          if h.get("database") not in (None, "postgresql"):
-              print(f"::error::Serving from {h.get('database')!r}, not PostgreSQL — data will not survive a restart.")
-              sys.exit(1)
-          llm = h.get("llm") or {}
-          if llm.get("state") == "degraded":
-              print(f"::warning::AI model degraded: {llm.get('last_error')}")
-          b = h.get("backups") or {}
-          if b.get("enabled") and b.get("last_ok") is False:
-              print("::warning::The last database backup failed — see Admin → Settings.")
-          PY
-              exit $?
-            fi
-            sleep 20
-          done
-          echo "::error::k-os.onrender.com did not answer 200 after 3 tries — the site is DOWN."
-          exit 1
+        run: python3 .github/scripts/uptime_check.py

@@ -100,7 +100,9 @@ export function initUpdates(): void {
     // navigate for days, so ask explicitly: on a timer, and whenever the
     // window comes back to the foreground — which is when someone is about to
     // look at it, and so the moment the answer matters.
-    const check = () => { if (navigator.onLine) void reg.update().catch(() => {}); };
+    // Not from a hidden tab: this request reaches the server, and every 15
+    // minutes is exactly often enough to stop a free host from ever sleeping.
+    const check = () => { if (navigator.onLine && !document.hidden) void reg.update().catch(() => {}); };
     setInterval(check, 15 * 60 * 1000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
     window.addEventListener("online", check);
