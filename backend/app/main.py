@@ -458,14 +458,13 @@ def health():
         info["sql_rls"] = rls_enabled()
     except Exception:  # noqa: BLE001
         pass
-    import os as _os_h
-
+    from app.core import deployment
     from app.services import emailer
 
     # Which build is answering. A deploy that "succeeded" but never went live
     # went unnoticed for months; the deploy-check workflow compares this with
     # the commit it just pushed.
-    info["commit"] = (_os_h.environ.get("RENDER_GIT_COMMIT") or _os_h.environ.get("GIT_COMMIT") or "")[:7]
+    info["commit"] = deployment.commit()
     # Provider name only, never a key: "none" means password-reset and
     # verification emails cannot be delivered from this deployment.
     info["email"] = emailer.provider_name()

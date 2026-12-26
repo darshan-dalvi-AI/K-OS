@@ -1,30 +1,22 @@
-name: Keep-alive + uptime alert
+name: Uptime alert
 
-# Two jobs in one ping, about every 10 minutes from 08:00 to midnight IST:
+# Asks the live site for its health report about every half hour. If the site is
+# down, on the wrong database or running old code, this run FAILS and GitHub
+# emails the person who last edited this file — at most once every 12 hours,
+# however long it lasts.
 #
-# 1. Keep-alive. Render's free tier spins a service down after ~15 min with no
-#    inbound traffic. The app also pings itself; this is the external belt to
-#    that pair of braces, and the only thing that can WAKE a sleeping service.
-#
-# 2. Uptime alert. If the site is down, on the wrong database or running old
-#    code, this run FAILS and GitHub emails the person who last edited this
-#    file — at most once every 12 hours, however long it lasts.
-#
-# Not at night, on purpose: Render gives the whole workspace 750 free hours a
-# month and suspends every free service in it when they run out. That happened
-# on 24 December 2026 with two services held awake around the clock. AWAKE_HOURS
-# must match KEEPALIVE_HOURS in the app (a test checks); the cron lines below
-# are the same window in UTC.
+# It used to double as a keep-alive for Render's free plan. The site now runs on
+# Northflank, which never sleeps, so nothing here has to wake it. On a host that
+# counts free hours, set AWAKE_HOURS to a window such as "08:00-24:00": checking
+# a sleeping site wakes it, and in December 2026 that used up the month.
 #
 # Note: GitHub pauses scheduled workflows in a repository with no commits for
 # 60 days. If that happens, re-enable it under Actions → this workflow.
 
 on:
   schedule:
-    - cron: "30-59/10 2 * * *"     # 08:00–08:30 IST
-    - cron: "*/10 3-17 * * *"      # 08:30–23:30 IST
-    - cron: "0-29/10 18 * * *"     # 23:30–24:00 IST
-  workflow_dispatch: {}            # "Run workflow" in the Actions tab checks at any hour
+    - cron: "*/30 * * * *"         # GitHub runs these late, and skips some
+  workflow_dispatch: {}            # "Run workflow" in the Actions tab
 
 permissions:
   contents: read
@@ -35,13 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      URL: https://k-os.onrender.com/api/health
-      AWAKE_HOURS: "08:00-24:00"
+      URL: https://app--k-os--bysjfqj4xb8r.code.run/api/health
+      AWAKE_HOURS: always
       AWAKE_TZ: Asia/Kolkata
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
-      - name: Ping and check health
+      - name: Check health
         run: python3 .github/scripts/uptime_check.py

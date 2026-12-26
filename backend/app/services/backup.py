@@ -34,6 +34,7 @@ from datetime import date, datetime, timezone
 import httpx
 from sqlalchemy import Float, Integer, MetaData, Table, Column, Text, inspect, select
 
+from app.core import deployment
 from app.core.config import settings
 
 log = logging.getLogger("eaios.backup")
@@ -179,7 +180,7 @@ def write_snapshot(engine, out_path: str) -> dict:
     with gzip.open(out_path, "wt", encoding="utf-8") as f, engine.connect() as conn:
         f.write(json.dumps({"format": FORMAT, "version": VERSION,
                             "created_at": datetime.now(timezone.utc).isoformat(),
-                            "commit": (os.environ.get("RENDER_GIT_COMMIT") or "")[:7],
+                            "commit": deployment.commit(),
                             "dialect": engine.dialect.name})[:-1])
         f.write(', "tables": [')
         for ti, table in enumerate(_tables(engine)):

@@ -131,31 +131,18 @@ GOOD = json.dumps({"status": "ok", "database": "postgresql", "commit": "abc1234"
 
 
 @pytest_ci
-def test_both_keep_alives_use_the_same_hours():
-    text = WORKFLOW.read_text(encoding="utf-8")
-    assert re.search(r'AWAKE_HOURS: "(.+)"', text)[1] == Settings.model_fields["KEEPALIVE_HOURS"].default
-    assert re.search(r"AWAKE_TZ: (\S+)", text)[1] == Settings.model_fields["KEEPALIVE_TIMEZONE"].default
+def test_render_yaml_uses_the_same_hours():
     render = (ROOT / "render.yaml").read_text(encoding="utf-8")
     assert re.search(r'KEEPALIVE_HOURS\s+value: "(.+)"', render)[1] == Settings.model_fields["KEEPALIVE_HOURS"].default
 
 
 @pytest_ci
-def test_the_cron_lines_cover_the_window_and_nothing_else(uptime):
-    """The cron is written in UTC and the window in IST; check they agree."""
-    def field(spec, top):
-        out = set()
-        for part in spec.split(","):
-            rng, _, step = part.partition("/")
-            lo, hi = (0, top) if rng == "*" else map(int, (rng.split("-") * 2)[:2])
-            out |= set(range(lo, hi + 1, int(step or 1)))
-        return out
+def test_the_job_checks_the_address_the_app_calls_home():
+    from app.core.deployment import HOME
 
-    fires = set()
-    for minute, hour in re.findall(r'cron: "(\S+) (\S+) \* \* \*"', WORKFLOW.read_text(encoding="utf-8")):
-        fires |= {h * 60 + m for h in field(hour, 23) for m in field(minute, 59)}
-    midnight = datetime(2027, 1, 5, tzinfo=timezone.utc)
-    want = {m for m in range(0, 1440, 10) if uptime.awake(midnight + timedelta(minutes=m), "08:00-24:00", "Asia/Kolkata")}
-    assert fires == want
+    for name in ("keepalive.yml", "verify-deploy.yml"):
+        text = (WORKFLOW.parent / name).read_text(encoding="utf-8")
+        assert f"URL: {HOME}/api/health" in text, name
 
 
 @pytest_ci
@@ -201,7 +188,7 @@ def test_health_verdicts(uptime):
     assert uptime.judge(200, GOOD, "abc1234ff", old, now) == ("ok", [])
     assert uptime.judge(200, GOOD, "fff9999ff", ist(11, 45), now)[0] == "ok"      # still deploying
     verdict, notes = uptime.judge(200, GOOD, "fff9999ff", old, now)
-    assert verdict == "alert" and "Manual Deploy" in notes[0]
+    assert verdict == "alert" and "old code" in notes[0]
     assert uptime.judge(200, json.dumps({"database": "sqlite"}))[0] == "alert"
     assert uptime.judge(200, "<html>starting</html>")[0] == "alert"
     # An ordinary 503 is an outage, not a suspension.

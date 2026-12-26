@@ -24,6 +24,13 @@ services:
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
+      # K-OS moved to Northflank on 26 December 2026 (free and never asleep),
+      # so this service is only a signpost: the old link forwards to the new
+      # address and nothing else runs here. Two full copies on one database
+      # would send every reminder twice and use up its connections.
+      # Delete this entry to run the whole app on Render again.
+      - key: MOVED_TO
+        value: https://app--k-os--bysjfqj4xb8r.code.run
       - key: SECRET_KEY
         generateValue: true
       # Durable storage. All three are secrets: paste them in the dashboard.

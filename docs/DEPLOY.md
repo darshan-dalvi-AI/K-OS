@@ -2,11 +2,35 @@
 
 The repo ships a single-container web build (`Dockerfile.web`): the React OS
 shell, FastAPI API, and WebSocket all served from **one process, one port,
-one URL** — no CORS, no reverse proxy needed. `render.yaml` deploys it to
-Render's free tier in a few clicks.
+one URL** — no CORS, no reverse proxy needed.
 
-## Path A — Render.com free tier (recommended)
+**The live site runs on Northflank** (Path A) at
+https://app--k-os--bysjfqj4xb8r.code.run, with its data in Supabase. It moved
+from Render on 26 December 2026; `render.yaml` now only makes the old
+`k-os.onrender.com` link forward there (`MOVED_TO`, `app/forward.py`).
 
+## Path A — Northflank free Sandbox (what the live site uses)
+
+Free, always on, no monthly hours. A card is required for verification; the
+free project allows 2 services of up to 0.2 vCPU / 512 MB, in US Central or
+London. Northflank says not to use it for production.
+
+1. **Create new → Service → Combined**, name `k-os`, repository `K-OS`, branch
+   `main`. Give Northflank's GitHub app access to that one repository.
+2. **Build**: Dockerfile, location `/Dockerfile.web`.
+3. **Resources**: `nf-compute-20` (0.2 vCPU / 512 MB).
+4. **Networking**: port 8000, HTTP, public.
+5. **Runtime variables**: the ones in `render.yaml`, except `KEEPALIVE_*` and
+   `MOVED_TO`; `PUBLIC_URL` = the public address; and the secrets listed in
+   Path B, step 4, plus a `SECRET_KEY` of 32+ random characters.
+6. **Health check**: readiness, HTTP, `/api/health`, port 8000 — so a deploy
+   switches over only when the new version answers.
+
+Every push to `main` builds and deploys by itself.
+
+## Path B — Render.com free tier
+
+Delete the `MOVED_TO` entry from `render.yaml` first, or it only forwards.
 Prereqs: repo published on GitHub (GitHub Desktop → Publish repository).
 
 1. **Database (5 min)** — create a free Supabase project; copy the
@@ -25,10 +49,9 @@ Prereqs: repo published on GitHub (GitHub Desktop → Publish repository).
    `MAIL_FROM` (see *Turning it on* below) → **Save, rebuild, and deploy**.
 5. **Check it** — open `https://<service>.onrender.com/api/health`. It should
    show `"database": "postgresql"`, the live `commit`, `"email": "brevo"`, the
-   AI `state`, and the last backup. The live deployment is
-   https://k-os.onrender.com.
+   AI `state`, and the last backup.
 
-Free-tier behaviour (say this in the viva — it is deliberate):
+Render's free tier behaves like this:
 - **Awake 08:00–24:00 IST, resting at night.** Free services idle out after
   ~15 min; in those hours K-OS pings its own public URL every 10 min, and a
   GitHub Action pings it too. At night the first visitor waits about a minute.
@@ -39,9 +62,9 @@ Free-tier behaviour (say this in the viva — it is deliberate):
   round-the-clock pinger (UptimeRobot, cron-job.org) on **any** free service in
   the same workspace. To be up 24/7, move the service to a paid instance and set
   `KEEPALIVE_HOURS=always`.
-- To change the hours, change `KEEPALIVE_HOURS` (`render.yaml` and the default in
-  `config.py`) and `AWAKE_HOURS` + the cron lines in `keepalive.yml` together; a
-  test fails if they disagree.
+- To change the hours, change `KEEPALIVE_HOURS` in `render.yaml` and the default
+  in `config.py` (a test fails if they disagree), and set `AWAKE_HOURS` in
+  `keepalive.yml` to match.
 - **Durable data.** Accounts and documents live in PostgreSQL, uploaded files
   and daily backups in private Supabase Storage — a redeploy loses nothing.
 - **Slow CPU.** 0.1 CPU makes logins take ~3 s (PBKDF2 at 600k rounds);
@@ -54,7 +77,7 @@ Free-tier behaviour (say this in the viva — it is deliberate):
 - `verify-deploy.yml` waits after every push for `/api/health` to report the
   pushed commit, and **fails** (GitHub emails the pusher) if it never does —
   the check that would have caught months of deploys silently crashing on boot.
-- `keepalive.yml` runs about every 10 min, 08:00–24:00 IST, and **fails** if the
+- `keepalive.yml` runs every half hour (GitHub often runs it later) and **fails** if the
   site is down, off PostgreSQL or still on old code an hour after a push. GitHub
   emails you, at most once per 12 h. A degraded model, a failed backup or a
   Render suspension (Render emails about that itself) is only a warning.

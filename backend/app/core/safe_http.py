@@ -22,7 +22,7 @@ import httpx
 MAX_BYTES = 2_000_000
 MAX_REDIRECTS = 3
 TIMEOUT = 10.0
-UA = "K-OS/1.0 (+https://k-os.onrender.com)"
+UA = "K-OS/1.0 (+https://app--k-os--bysjfqj4xb8r.code.run)"
 
 
 class UnsafeURL(ValueError):

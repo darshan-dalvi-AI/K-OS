@@ -177,11 +177,57 @@ def _stamp_writes(session, _flush_context, _instances):  # pragma: no cover
 _migrated_urls: set[str] = set()
 
 
+class _Catalog:
+    """The database's layout, read whole instead of table by table.
+
+    Every check below used to ask about one table at a time: 334 queries on
+    each boot, which is nothing on a laptop and three minutes when the database
+    is an ocean away — three minutes in which the site is down after a deploy.
+    SQLAlchemy can fetch each kind of fact for all tables in one go. Same
+    answers, a couple of dozen queries. A fresh instance sees fresh state.
+    """
+
+    def __init__(self, bind):
+        from sqlalchemy import inspect
+
+        self._insp = inspect(bind)
+        self._facts: dict[str, dict] = {}
+
+    def _all(self, kind: str) -> dict:
+        if kind not in self._facts:
+            found = getattr(self._insp, f"get_multi_{kind}")()
+            self._facts[kind] = {name: facts for (_schema, name), facts in found.items()}
+        return self._facts[kind]
+
+    def get_table_names(self) -> list[str]:
+        return self._insp.get_table_names()
+
+    def get_columns(self, table: str) -> list:
+        return self._all("columns").get(table) or []
+
+    def get_indexes(self, table: str) -> list:
+        return self._all("indexes").get(table) or []
+
+    def get_unique_constraints(self, table: str) -> list:
+        return self._all("unique_constraints").get(table) or []
+
+    def get_check_constraints(self, table: str) -> list:
+        return self._all("check_constraints").get(table) or []
+
+    def get_foreign_keys(self, table: str) -> list:
+        return self._all("foreign_keys").get(table) or []
+
+    def get_pk_constraint(self, table: str) -> dict:
+        return self._all("pk_constraint").get(table) or {}
+
+
 def init_db() -> None:
     # Import models so metadata is populated before create_all.
     from app import models  # noqa: F401
 
-    Base.metadata.create_all(bind=engine)
+    # create_all asks about every table separately; only bother if one is missing.
+    if set(Base.metadata.tables) - set(_Catalog(engine).get_table_names()):
+        Base.metadata.create_all(bind=engine)
 
     # The schema-reconciling migrations below each inspect every table, which is
     # a real cost (dozens of round trips) and pointless to repeat: a database's
@@ -438,10 +484,10 @@ def _migrate_add_org_id() -> None:
     Idempotent; safe on Postgres and SQLite."""
     import logging
 
-    from sqlalchemy import inspect, text
+    from sqlalchemy import text
 
     log = logging.getLogger("k-os")
-    insp = inspect(engine)
+    insp = _Catalog(engine)
     existing = set(insp.get_table_names())
     tenant_tables = [t.name for t in Base.metadata.tables.values() if "org_id" in t.columns]
     with engine.begin() as conn:
@@ -522,9 +568,7 @@ def _migrate_add_org_id() -> None:
 def stale_global_uniques() -> list[dict[str, str]]:
     """Every single-column UNIQUE the database still enforces that today's
     models do not. Read-only: safe to call from a health check."""
-    from sqlalchemy import inspect
-
-    insp = inspect(engine)
+    insp = _Catalog(engine)
     present = set(insp.get_table_names())
     found: list[dict[str, str]] = []
 
@@ -576,9 +620,7 @@ def missing_cascades() -> list[dict[str, str]]:
     every test, fine by hand, and broken for a visitor whose click lands while
     a background job is still writing.
     """
-    from sqlalchemy import inspect
-
-    insp = inspect(engine)
+    insp = _Catalog(engine)
     present = set(insp.get_table_names())
     gaps: list[dict[str, str]] = []
 
@@ -655,10 +697,10 @@ def create_missing_indexes() -> list[str]:
     """
     import logging
 
-    from sqlalchemy import inspect, text
+    from sqlalchemy import text
 
     log = logging.getLogger("k-os")
-    insp = inspect(engine)
+    insp = _Catalog(engine)
     present = set(insp.get_table_names())
     created: list[str] = []
 
@@ -705,13 +747,13 @@ def harden_column_types_and_checks() -> list[str]:
     """
     import logging
 
-    from sqlalchemy import inspect, text
+    from sqlalchemy import text
 
     if _is_sqlite:
         return []
 
     log = logging.getLogger("k-os")
-    insp = inspect(engine)
+    insp = _Catalog(engine)
     existing = set(insp.get_table_names())
     done: list[str] = []
 

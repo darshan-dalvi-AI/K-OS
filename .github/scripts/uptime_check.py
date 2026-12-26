@@ -1,11 +1,11 @@
-"""Wake the free host in the morning, keep it up, and say so when it breaks.
+"""Say so when the live site breaks — once, not on every run.
 
 Run by .github/workflows/keepalive.yml. Exit 1 makes the run fail, and a failed
 run is what makes GitHub send an email — so exit 1 is reserved for news. Three
 things are deliberately NOT news:
 
-* **Night.** Outside AWAKE_HOURS the site is meant to be asleep, and checking
-  on it would wake it. Render gives a workspace 750 free instance hours a month
+* **Night,** on a host that sleeps. Outside AWAKE_HOURS checking on the site
+  would wake it. Render gives a workspace 750 free instance hours a month
   and suspends every free service in it when they are gone.
 * **A Render suspension.** Render emails about that itself, nothing here can
   lift it, and in December 2026 this job reported it again on every run.
@@ -66,9 +66,8 @@ def judge(status: int, body: str, want: str = "", pushed_at: datetime | None = N
         return "alert", [f"Serving from {h.get('database')!r}, not PostgreSQL — data will not survive a restart."]
     live = h.get("commit") or ""
     if live and want and live != want[:7] and pushed_at and (now or datetime.now(timezone.utc)) - pushed_at > DEPLOY_GRACE:
-        # A push made while the service was suspended may never be deployed.
         return "alert", [f"The site is running old code ({live}, not {want[:7]}). "
-                         "Render → k-os → Manual Deploy → Deploy latest commit."]
+                         "Northflank → k-os → Builds: see why the latest build is not live."]
     notes = []
     llm = h.get("llm") or {}
     if llm.get("state") == "degraded":

@@ -11,7 +11,7 @@
 > employee), a first-run setup guide for new company admins, workspace suspend/delete controls, and
 > installable as a native-feeling app (PWA) on Windows, macOS, Android and iOS.
 
-Live demo: https://k-os.onrender.com (demo logins on the login screen; runs in demo mode with
+Live demo: https://app--k-os--bysjfqj4xb8r.code.run (demo logins on the login screen; runs in demo mode with
 no backend as well). Source: https://github.com/darshan-dalvi-AI/K-OS
 
 ## What it does

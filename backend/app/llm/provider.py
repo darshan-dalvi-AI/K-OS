@@ -13,6 +13,7 @@ import threading
 import time
 
 from app.core.config import settings
+from app.core.deployment import public_url
 
 log = logging.getLogger("eaios.llm")
 TOKEN = re.compile(r"[a-z0-9]+")
@@ -233,14 +234,6 @@ class OpenAILLM:
         if "choices" not in body or not body["choices"]:
             raise RuntimeError(f"no choices in response: {str(body.get('error', body))[:200]}")
         return (body["choices"][0]["message"].get("content") or "").strip()
-
-
-def public_url() -> str:
-    """This deployment's public address, for attribution headers and links."""
-    import os
-
-    return (os.environ.get("PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL")
-            or "https://k-os.onrender.com").rstrip("/")
 
 
 def classify_failure(exc: Exception) -> str:
