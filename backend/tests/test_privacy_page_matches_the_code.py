@@ -44,4 +44,14 @@ def test_the_site_links_to_both_pages_and_they_need_no_script():
     for name in ("privacy.html", "terms.html"):
         assert f'href="/{name}"' in landing
         assert "<script" not in (PUBLIC / name).read_text(encoding="utf-8")
+        assert f'href="/{name}"' in (PUBLIC.parent / "index.html").read_text(encoding="utf-8"), "readable without JavaScript"
     assert "resets periodically" not in landing
+
+
+def test_google_can_confirm_who_owns_the_site():
+    """Google re-checks this file. Without it the sign-in page stops saying K-OS."""
+    from app.core.headers import CSP
+
+    proof = list(PUBLIC.glob("google*.html"))
+    assert proof and all(f.read_text().strip() == f"google-site-verification: {f.name}" for f in proof)
+    assert "https://accounts.google.com/gsi/style" in CSP.split("style-src")[1].split(";")[0]

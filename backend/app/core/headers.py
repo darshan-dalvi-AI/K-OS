@@ -17,6 +17,7 @@ from app.core.config import settings
 
 # Google Identity Services is only reachable when the connector is set up.
 _GIS = "https://accounts.google.com https://apis.google.com"
+_GIS_CSS = "https://accounts.google.com/gsi/style"      # the "Sign in with Google" button's own look
 # The interface loads its three typefaces from Google Fonts. Verified in a
 # real browser: omitting these silently strips the app's typography, which a
 # server-side test cannot see.
@@ -29,7 +30,7 @@ CSP = "; ".join([
     # React's style attributes; no 'unsafe-eval', so injected code cannot be
     # turned into executable script.
     f"script-src 'self' 'unsafe-inline' {_GIS}",
-    f"style-src 'self' 'unsafe-inline' {_FONTS_CSS}",
+    f"style-src 'self' 'unsafe-inline' {_FONTS_CSS} {_GIS_CSS}",
     "img-src 'self' data: blob:",
     f"font-src 'self' data: {_FONTS_FILES}",
     "media-src 'self' blob:",                      # camera preview, recorded audio
