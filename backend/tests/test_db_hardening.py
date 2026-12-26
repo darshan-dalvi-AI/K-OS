@@ -41,7 +41,7 @@ def _captured_sql(monkeypatch, tablenames):
             executed.append(sql)
             if "pg_roles" in sql:
                 return FakeResult([(1,)])                    # both API roles exist
-            if "pg_tables" in sql:
+            if "pg_class" in sql:                               # which tables are exposed
                 return FakeResult([(t,) for t in tablenames])
             return FakeResult([])
 
@@ -52,7 +52,8 @@ def _captured_sql(monkeypatch, tablenames):
         def __exit__(self, *a):
             return False
 
-    monkeypatch.setattr(db_mod, "engine", type("E", (), {"begin": staticmethod(FakeBegin)})())
+    monkeypatch.setattr(db_mod, "engine", type("E", (), {"begin": staticmethod(FakeBegin),
+                                                    "connect": staticmethod(FakeBegin)})())
     db_mod.harden_public_schema()
     return executed
 
@@ -84,6 +85,8 @@ def test_hardening_never_blocks_startup(monkeypatch):
         @staticmethod
         def begin():
             raise RuntimeError("permission denied for schema public")
+
+        connect = begin
 
     monkeypatch.setattr(db_mod, "engine", Boom())
     db_mod.harden_public_schema()  # must not raise

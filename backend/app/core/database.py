@@ -270,8 +270,29 @@ def init_db() -> None:
 _API_ROLES = ("anon", "authenticated")
 
 
+def _exposed_tables(conn, roles: list[str]) -> list[str]:
+    """Public tables an API role could still reach. Usually none — and asking
+    first matters: ENABLE ROW LEVEL SECURITY takes an exclusive lock even when
+    it changes nothing, on tables the previous build is still serving from."""
+    from sqlalchemy import text
+
+    reachable = " OR ".join(
+        f"has_table_privilege('{r}', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')"
+        for r in roles) or "false"
+    return [row[0] for row in conn.execute(text(
+        "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') "
+        f"AND (NOT c.relrowsecurity OR {reachable}) ORDER BY 1"))]
+
+
 def harden_public_schema(only_table: str | None = None) -> None:
-    """Close the Supabase REST surface for public tables. See module notes."""
+    """Close the Supabase REST surface for public tables. See module notes.
+
+    Each table gets its own transaction. They used to share one, and Postgres
+    refuses everything after the first error in a transaction and then rolls
+    the lot back — so one table dropped at the wrong moment left the whole
+    schema untouched while the log announced it "hardened".
+    """
     if _is_sqlite:
         return
 
@@ -281,45 +302,41 @@ def harden_public_schema(only_table: str | None = None) -> None:
 
     log = logging.getLogger("k-os")
     try:
-        with engine.begin() as conn:
+        with engine.connect() as conn:
             roles = [
                 r for r in _API_ROLES
                 if conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": r}).first()
             ]
+            tables = [only_table] if only_table else _exposed_tables(conn, roles)
 
-            if only_table:
-                tables = [only_table]
-            else:
-                tables = [
-                    row[0] for row in conn.execute(text(
-                        "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
-                    ))
-                ]
-
-            secured = 0
-            for name in tables:
-                ident = f'public."{name}"'
-                try:
+        for name in tables:
+            ident = f'public."{name}"'
+            try:
+                with engine.begin() as conn:
                     conn.execute(text(f"ALTER TABLE {ident} ENABLE ROW LEVEL SECURITY"))
                     for role in roles:
                         conn.execute(text(f"REVOKE ALL ON {ident} FROM {role}"))
-                    secured += 1
-                except Exception as exc:  # noqa: BLE001 — one bad table must not stop the rest
-                    log.warning("RLS hardening skipped for %s: %s", name, exc)
+            except Exception as exc:  # noqa: BLE001 — one bad table must not stop the rest
+                log.warning("RLS hardening skipped for %s: %s", name, exc)
 
-            # Future tables (dt_* materialised at runtime, new models) inherit
-            # no API grants at all.
+        # Future tables (dt_* materialised at runtime, new models) inherit
+        # no API grants at all.
+        if not only_table:
             for role in roles:
                 try:
-                    conn.execute(text(
-                        f"ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM {role}"
-                    ))
+                    with engine.begin() as conn:
+                        conn.execute(text(
+                            f"ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM {role}"))
                 except Exception as exc:  # noqa: BLE001
                     log.warning("Default-privilege revoke failed for %s: %s", role, exc)
 
-        if secured:
-            log.info("Public schema hardened: RLS on %d table(s), API roles revoked %s",
-                     secured, roles or "(none present)")
+            # Say what is true now, not what was attempted.
+            with engine.connect() as conn:
+                left = _exposed_tables(conn, roles)
+            if left:
+                log.warning("Public schema NOT fully hardened, still exposed: %s", ", ".join(left[:10]))
+            else:
+                log.info("Public schema hardened: %d table(s) needed closing, none exposed", len(tables))
     except Exception as exc:  # noqa: BLE001 — hardening must never block startup
         log.warning("Public schema hardening skipped: %s", exc)
 
@@ -403,6 +420,21 @@ def setup_sql_agent_rls(only_table: str | None = None) -> bool:
         except Exception:  # noqa: BLE001
             names = list(tenant_tables)
 
+    # Tables already carrying the right policy are left alone: recreating it
+    # locks the table, and seventy of those kept the backstop off for the first
+    # two minutes after every start.
+    try:
+        with engine.connect() as conn:
+            in_place = {row[0]: row[1] for row in conn.execute(text(
+                "SELECT p.tablename, p.qual FROM pg_policies p "
+                "JOIN pg_class c ON c.oid = format('public.%I', p.tablename)::regclass "
+                "WHERE p.schemaname = 'public' AND p.policyname = 'eaios_agent_read' "
+                "AND p.cmd = 'SELECT' AND p.roles = '{eaios_restricted}' AND c.relrowsecurity "
+                "AND has_table_privilege('eaios_restricted', c.oid, 'SELECT')"))}
+    except Exception as exc:  # noqa: BLE001 — then simply redo them all
+        log.warning("Could not read existing RLS policies: %s", exc)
+        in_place = {}
+
     covered = 0
     for name in names:
         is_tenant = name in tenant_tables
@@ -410,6 +442,11 @@ def setup_sql_agent_rls(only_table: str | None = None) -> bool:
             continue  # e.g. organizations — RLS with no policy hides it entirely
         ident = f'public."{name}"'
         using = ("org_id::text = current_setting('eaios.org_id', true)" if is_tenant else "true")
+        # How Postgres writes the same expressions back.
+        stored = ("((org_id)::text = current_setting('eaios.org_id'::text, true))" if is_tenant else "true")
+        if in_place.get(name) == stored:
+            covered += 1
+            continue
         try:
             with engine.begin() as conn:      # its own transaction, per table
                 conn.execute(text(f"GRANT SELECT ON {ident} TO eaios_restricted"))
